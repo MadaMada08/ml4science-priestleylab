@@ -46,6 +46,8 @@ conda activate ml4science
 pip install -r requirements.txt
 ```
 
+Run the tests from the repository root with `python -m pytest`. The tests that touch DeepLabCut build a small synthetic project in a temporary folder, so they need no data and no GPU.
+
 ## Data
 
 The data is provided by the Priestley Lab and is **not** included in this repository (`data/` is gitignored). Instructions on how to obtain and place the data will be added here later after discussion with the lab and the CS-433 team.

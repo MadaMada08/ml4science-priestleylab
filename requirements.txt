@@ -155,6 +155,7 @@ PySide6_Addons==6.12.0
 PySide6_Essentials==6.12.0
 PySide6_Pdf==6.12.0.140
 PySide6_WebEngine==6.12.0.140
+pytest==9.2.0
 python-dateutil==3.0.0
 python-dotenv==1.2.4
 python-json-logger==4.2.0
