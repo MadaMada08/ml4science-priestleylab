@@ -7,14 +7,16 @@ session (`splits`), applies the condition's augmentations (`augmentation`), trai
 and scores the held-out session at the snapshot chosen on validation, under every robustness
 transform (`robustness`). The held-out session is never used to choose anything.
 
-Results go to `results/<name>/`: `experiment.json` (the condition) and one
-`<held_out>/metrics.json` per fold. Models stay in the DLC project under `dlc/`.
+Results go to `results/<name>/`: `experiment.json` (the condition) and, per fold,
+`<held_out>/metrics.json` (scores) and `<held_out>/predictions.h5` (the held-out predictions,
+for `viz.py`). Models stay in the DLC project under `dlc/`.
 Differently named experiments coexist; an existing name is never overwritten.
 """
 
 from __future__ import annotations
 
 import json
+import tempfile
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,11 +26,14 @@ import pandas as pd
 from . import augmentation as aug
 from . import data, metrics, robustness, splits
 
-LABELED_DIR = Path("data") / "labeled-data"
-WORK_DIR = Path("dlc")
-RESULTS_DIR = Path("results")
+# Paths from the repository root, wherever the command is run from.
+ROOT = Path(__file__).resolve().parents[1]
+LABELED_DIR = ROOT / "data" / "labeled-data"
+WORK_DIR = ROOT / "dlc"
+RESULTS_DIR = ROOT / "results"
 EXPERIMENT_FILE = "experiment.json"
 METRICS_FILE = "metrics.json"
+PREDICTIONS_FILE = "predictions.h5"
 EPOCHS = 100
 # Snapshots kept per fold besides the best one; the final epoch is always saved.
 MAX_SNAPSHOTS = 1
@@ -60,6 +65,51 @@ CONDITIONS = {
         augmentations=tuple(a for a in AUGMENTED if a.name != "hflip"),
     ),
 }
+
+
+def save_predictions(
+    config_path: str | Path,
+    shuffle: int,
+    trainingsetindex: int,
+    held_out: str,
+    dest: Path,
+    device: str | None = None,
+) -> Path:
+    """Predict the held-out session with the selected snapshot and save it for `viz.py`.
+
+    Saved as a DLC table with rows ("labeled-data", session, image), like the label files,
+    so `viz.py` and `metrics.load_predictions` can both read it. Coordinates are in the
+    project's frames: mirrored ones for canonical projects.
+    """
+    import deeplabcut
+    from deeplabcut.utils import auxiliaryfunctions
+
+    cfg = auxiliaryfunctions.read_config(str(config_path))
+    session_dir = Path(cfg["project_path"]) / "labeled-data" / held_out
+    images = [str(p) for p in sorted(session_dir.glob(robustness.FRAME_PATTERN))]
+    with tempfile.TemporaryDirectory(prefix="predictions-") as tmp:
+        deeplabcut.analyze_images(
+            str(config_path),
+            images,
+            shuffle=shuffle,
+            trainingsetindex=trainingsetindex,
+            snapshot_index=-1,
+            destfolder=tmp,
+            device=device,
+            progress_bar=False,
+        )
+        (raw_file,) = Path(tmp).glob("image_predictions_*.h5")
+        raw = pd.read_hdf(raw_file)
+    if not isinstance(raw, pd.DataFrame):
+        raise TypeError(
+            f"Expected a DataFrame in {raw_file}, got {type(raw).__name__}."
+        )
+    raw.index = pd.MultiIndex.from_tuples(
+        [("labeled-data", held_out, Path(str(image)).name) for image in raw.index]
+    )
+    path = dest / PREDICTIONS_FILE
+    raw.to_hdf(path, key="df_with_missing", mode="w")
+    return path
 
 
 def run_experiment(
@@ -129,6 +179,10 @@ def run_experiment(
         breakdown = robustness.evaluate_robustness(
             config, shuffle, index, device=device
         )
+        (out / held_out).mkdir()
+        predictions = save_predictions(
+            config, shuffle, index, held_out, out / held_out, device
+        )
         fold_record = {
             "experiment": name,
             "condition": condition,
@@ -137,10 +191,10 @@ def run_experiment(
             "trainingsetindex": index,
             "snapshot": snapshot.name,
             "snapshot_path": str(snapshot.resolve()),
+            "predictions": str(predictions.resolve()),
             "metrics": breakdown["original"],
             "robustness": breakdown,
         }
-        (out / held_out).mkdir()
         metrics.save_metrics(fold_record, out / held_out / METRICS_FILE)
         print(f"{name} | held out {held_out} | done ({snapshot.name})")
     return out
