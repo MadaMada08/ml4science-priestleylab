@@ -52,6 +52,27 @@ Run the tests from the repository root with `python -m pytest`. The tests that t
 
 The data is provided by the Priestley Lab and is **not** included in this repository (`data/` is gitignored). Instructions on how to obtain and place the data will be added here later after discussion with the lab and the CS-433 team.
 
+## Running an experiment
+
+From the repo root, with the `ml4science` env active and the lab data in `data/labeled-data/`:
+
+```
+python run.py <name> <condition>                                   # full run: 4 folds, 100 epochs
+python run.py <name>-test <condition> --epochs 5 --held-out 110535 # quick check first
+```
+
+- `<name>`: new for every run (an existing name is refused)
+- `<condition>`: `no-aug`, `canonical`, `augmented` or `both` (defined in `src/experiments.py`, `CONDITIONS`)
+- options: `--epochs N`, `--device cpu`, `--held-out <sessions>`
+
+Output: `results/<name>/<held_out>/metrics.json` (scores) and `predictions.h5` (for viz). Models go to `dlc/`.
+
+Compare runs:
+
+```
+python -c "from src.experiments import load_results, compare; print(compare(load_results()))"
+```
+
 ## Code style
 
 We keep code readable through clear naming and type hints rather than heavy commenting. Inline comments are reserved for the non-obvious *why* — never to restate what the code already says.
