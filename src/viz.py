@@ -1,0 +1,269 @@
+"""Visualization for the eye/pupil pipeline.
+
+Display only: it draws what the other modules load and compute (`metrics`,
+`augmentation`, `robustness`, `experiments`) and never re-reads an `.h5` or
+re-scores. Every plotting function takes an optional `ax` (so panels compose)
+and an optional `output_path` folder; a function saves only the figure it owns
+(i.e. when `ax` is None, or for the multi-panel views).
+
+Overlays need predictions, which the pipeline does not keep. `predict_session`
+regenerates them from a trained fold by reusing `robustness`'s inference:
+
+    preds  = predict_session(config, shuffle=1, trainingsetindex=1, session="110535")
+    labels = metrics.load_labels(project_labeled_dir(config))
+    compare_frame(project_labeled_dir(config), labels, preds, "110535")
+"""
+
+from __future__ import annotations
+
+import tempfile
+from collections.abc import Iterable, Mapping
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from PIL import Image
+
+from . import augmentation as aug
+from . import data, metrics, robustness
+
+KEYPOINTS = data.BODYPARTS
+_COLORS = {bp: plt.cm.rainbow(i / (len(KEYPOINTS) - 1)) for i, bp in enumerate(KEYPOINTS)}
+
+
+# ----- shared helpers ---------------------------------------------------------
+
+def _imread(path: Path) -> np.ndarray:
+    p = str(Path(path).resolve())
+    if len(p) > 250:  # Windows MAX_PATH
+        p = "\\\\?\\" + p
+    return np.asarray(Image.open(p).convert("RGB"))
+
+
+def _save(fig: plt.Figure, output_path: str | Path | None, filename: str) -> None:
+    if output_path is None:
+        return
+    folder = Path(output_path)
+    folder.mkdir(parents=True, exist_ok=True)
+    fig.savefig(folder / filename, bbox_inches="tight", dpi=150)
+
+
+def _legend(ax: plt.Axes) -> None:
+    handles = [Line2D([0], [0], marker="o", color="w", markerfacecolor=_COLORS[bp],
+                      markersize=8, label=bp) for bp in KEYPOINTS]
+    ax.legend(handles=handles, fontsize=7, loc="upper right", framealpha=0.6)
+
+
+def _frame(df: pd.DataFrame, session: str, image: str | None) -> tuple[str, str]:
+    images = [idx[1] for idx in df.index if idx[0] == session]
+    if not images:
+        raise ValueError(f"No frame for session {session!r} in the table.")
+    return session, image or images[0]
+
+
+def _draw(ax: plt.Axes, df: pd.DataFrame, frame: tuple[str, str], marker: str,
+          size: float, pcutoff: float | None = None) -> None:
+    row = df.loc[frame]
+    for bp in KEYPOINTS:
+        x, y = row.get((bp, "x")), row.get((bp, "y"))
+        if pd.isna(x) or pd.isna(y):
+            continue
+        like = row.get((bp, "likelihood"))
+        faded = pcutoff is not None and like is not None and not pd.isna(like) and like < pcutoff
+        ax.scatter(x, y, marker=marker, s=size,
+                   facecolors="none" if faded else [_COLORS[bp]],
+                   edgecolors=[_COLORS[bp]] if faded else "black",
+                   linewidths=1.6 if faded else 0.4, alpha=0.9)
+
+
+def project_labeled_dir(config_path: str | Path) -> Path:
+    """The labeled-data folder inside a DLC project (where its frames live)."""
+    from deeplabcut.utils import auxiliaryfunctions
+
+    cfg = auxiliaryfunctions.read_config(str(config_path))
+    return Path(cfg["project_path"]) / "labeled-data"
+
+
+# ----- per-frame overlays -----------------------------------------------------
+
+def show_labels(labeled_dir: str | Path, labels: pd.DataFrame, session: str,
+                image: str | None = None, ax: plt.Axes | None = None,
+                output_path: str | Path | None = None) -> plt.Axes:
+    """Draw the human labels (dots) on one frame."""
+    frame = _frame(labels, session, image)
+    own = ax is None
+    if own:
+        _, ax = plt.subplots(figsize=(7, 6))
+    ax.imshow(_imread(Path(labeled_dir) / session / frame[1]))
+    _draw(ax, labels, frame, marker="o", size=45)
+    ax.set_title(f"ground truth — {session}/{frame[1]}", fontsize=9)
+    ax.axis("off")
+    if own:
+        _legend(ax); _save(ax.figure, output_path, f"labels_{session}.png")
+    return ax
+
+
+def show_predictions(labeled_dir: str | Path, predictions: pd.DataFrame, session: str,
+                     image: str | None = None, pcutoff: float = metrics.PCUTOFF,
+                     ax: plt.Axes | None = None,
+                     output_path: str | Path | None = None) -> plt.Axes:
+    """Draw predictions (filled triangles; hollow when below `pcutoff`) on one frame."""
+    frame = _frame(predictions, session, image)
+    own = ax is None
+    if own:
+        _, ax = plt.subplots(figsize=(7, 6))
+    ax.imshow(_imread(Path(labeled_dir) / session / frame[1]))
+    _draw(ax, predictions, frame, marker="^", size=60, pcutoff=pcutoff)
+    ax.set_title(f"predictions — {session}/{frame[1]}", fontsize=9)
+    ax.axis("off")
+    if own:
+        _legend(ax); _save(ax.figure, output_path, f"predictions_{session}.png")
+    return ax
+
+
+def compare_frame(labeled_dir: str | Path, labels: pd.DataFrame,
+                  predictions: pd.DataFrame, session: str, image: str | None = None,
+                  pcutoff: float = metrics.PCUTOFF,
+                  output_path: str | Path | None = None) -> plt.Figure:
+    """Ground truth vs predictions on the same frame, side by side."""
+    _, image = _frame(predictions, session, image)
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(14, 6))
+    show_labels(labeled_dir, labels, session, image, ax=a1)
+    show_predictions(labeled_dir, predictions, session, image, pcutoff=pcutoff, ax=a2)
+    _legend(a2)
+    fig.tight_layout()
+    _save(fig, output_path, f"compare_frame_{session}.png")
+    return fig
+
+
+def compare_models(labeled_dir: str | Path, labels: pd.DataFrame,
+                   predictions_by_name: Mapping[str, pd.DataFrame], session: str,
+                   image: str | None = None, pcutoff: float = metrics.PCUTOFF,
+                   output_path: str | Path | None = None) -> plt.Figure:
+    """Ground truth + several models' predictions on the same frame, side by side."""
+    names = list(predictions_by_name)
+    _, image = _frame(labels, session, image)
+    fig, axes = plt.subplots(1, len(names) + 1, figsize=(6.5 * (len(names) + 1), 6))
+    show_labels(labeled_dir, labels, session, image, ax=axes[0])
+    for ax, name in zip(axes[1:], names):
+        show_predictions(labeled_dir, predictions_by_name[name], session, image,
+                         pcutoff=pcutoff, ax=ax)
+        ax.set_title(name, fontsize=10)
+    _legend(axes[-1])
+    fig.tight_layout()
+    _save(fig, output_path, f"compare_models_{session}.png")
+    return fig
+
+
+# ----- augmentation preview ---------------------------------------------------
+
+def show_augmentation(labeled_dir: str | Path, session: str,
+                      augmentations: Iterable[aug.Augmentation], image: str | None = None,
+                      n: int = 4, output_path: str | Path | None = None) -> plt.Figure:
+    """Show a frame and `n` augmented versions, to see what the model trains on.
+
+    Uses `augmentation.preview_transform`; labels are drawn so geometric transforms
+    (e.g. hflip) can be checked to move the keypoints with the pixels.
+    """
+    labels = metrics.load_labels(labeled_dir)
+    frame = _frame(labels, session, image)
+    img = _imread(Path(labeled_dir) / session / frame[1])
+    row = labels.loc[frame]
+    named = [(bp, float(row[(bp, "x")]), float(row[(bp, "y")]))
+             for bp in KEYPOINTS if not pd.isna(row.get((bp, "x")))]
+    names = [bp for bp, _, _ in named]
+    keypoints = [(x, y) for _, x, y in named]
+    transform = aug.preview_transform(augmentations)
+    h, w = img.shape[:2]
+
+    fig, axes = plt.subplots(1, n + 1, figsize=(5 * (n + 1), 5))
+    for i, ax in enumerate(axes):
+        if i == 0:
+            frame_img, points, title = img, keypoints, "original"
+        else:
+            out = transform(image=img, keypoints=keypoints, class_labels=names,
+                            bboxes=[[0, 0, w, h]], bbox_labels=[0])
+            frame_img, points, title = out["image"], out["keypoints"], f"aug {i}"
+        ax.imshow(frame_img)
+        for bp, (x, y) in zip(names, points):
+            ax.scatter(x, y, s=45, color=[_COLORS[bp]], edgecolors="black", linewidths=0.4)
+        ax.set_title(title, fontsize=9); ax.axis("off")
+    fig.suptitle(f"{session}/{frame[1]} | {[a.name for a in augmentations] or 'none'}", fontsize=10)
+    fig.tight_layout()
+    _save(fig, output_path, f"augmentation_{session}.png")
+    return fig
+
+
+# ----- score charts (from a metrics.evaluate_run result) ----------------------
+
+def _bar(values: dict[str, float], order: list[str], title: str, xlabel: str,
+         ax: plt.Axes | None, output_path: str | Path | None, filename: str) -> plt.Axes:
+    own = ax is None
+    if own:
+        _, ax = plt.subplots(figsize=(7, 5))
+    labels = [k for k in order if k in values]
+    ax.barh(labels, [values[k] for k in labels]); ax.invert_yaxis()
+    ax.set_xlabel(xlabel); ax.set_title(title)
+    if own:
+        ax.figure.tight_layout(); _save(ax.figure, output_path, filename)
+    return ax
+
+
+def plot_per_keypoint(result: dict, metric: str = "mean_error_px",
+                      ax: plt.Axes | None = None,
+                      output_path: str | Path | None = None) -> plt.Axes:
+    """Per-keypoint `metric` from a `metrics.evaluate_run` result."""
+    values = {bp: scores[metric] for bp, scores in result["per_keypoint"].items()}
+    return _bar(values, KEYPOINTS, f"per-keypoint {metric}", metric, ax,
+                output_path, f"per_keypoint_{metric}.png")
+
+
+def plot_per_session(result: dict, metric: str = "mean_error_px",
+                     ax: plt.Axes | None = None,
+                     output_path: str | Path | None = None) -> plt.Axes:
+    """Per-session `metric` from a `metrics.evaluate_run` result."""
+    values = {s: scores[metric] for s, scores in result["per_session"].items()}
+    return _bar(values, sorted(values), f"per-session {metric}", metric, ax,
+                output_path, f"per_session_{metric}.png")
+
+
+# ----- experiment comparison (from experiments.load_results) ------------------
+
+def plot_comparison(results: pd.DataFrame, metric: str = "mean_error_px",
+                    transform: str = "original", ax: plt.Axes | None = None,
+                    output_path: str | Path | None = None) -> plt.Axes:
+    """Grouped bars of `metric` per experiment and held-out session, for one transform."""
+    table = results.xs(transform, level="transform")[metric].unstack("held_out")
+    own = ax is None
+    if own:
+        _, ax = plt.subplots(figsize=(10, 6))
+    table.plot.bar(ax=ax)
+    plt.setp(ax.get_xticklabels(), rotation=45, ha="right")
+    ax.set_ylabel(metric); ax.set_xlabel("experiment")
+    ax.set_title(f"{metric} by experiment and held-out session ({transform})")
+    ax.legend(title="held out", fontsize=7)
+    if own:
+        ax.figure.tight_layout(); _save(ax.figure, output_path, f"comparison_{metric}_{transform}.png")
+    return ax
+
+
+def plot_robustness(results: pd.DataFrame, experiment: str, held_out: str,
+                    metric: str = "mean_error_px", ax: plt.Axes | None = None,
+                    output_path: str | Path | None = None) -> plt.Axes:
+    """Bars of `metric` per robustness transform for one fold — the invariance view.
+
+    A biased model swings across transforms; an invariant one stays flat.
+    """
+    row = results.loc[(experiment, held_out)][metric]
+    order = [t for t in robustness.TRANSFORMS if t in row.index]
+    own = ax is None
+    if own:
+        _, ax = plt.subplots(figsize=(7, 5))
+    ax.bar(order, [row[t] for t in order])
+    ax.set_ylabel(metric)
+    ax.set_title(f"{experiment} | held out {held_out} | {metric} by transform")
+    if own:
+        ax.figure.tight_layout(); _save(ax.figure, output_path, f"robustness_{experiment}_{held_out}.png")
+    return ax
