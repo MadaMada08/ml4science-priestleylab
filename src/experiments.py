@@ -1,0 +1,231 @@
+"""Run a named experiment: one comparison condition over the LOSO folds, keeping every result.
+
+    run_experiment("augmented-v1", "augmented")
+
+builds the condition's DLC project (`data.build_project`), creates one shuffle per held-out
+session (`splits`), applies the condition's augmentations (`augmentation`), trains each fold,
+and scores the held-out session at the snapshot chosen on validation, under every robustness
+transform (`robustness`). The held-out session is never used to choose anything.
+
+Results go to `results/<name>/`: `experiment.json` (the condition) and, per fold,
+`<held_out>/metrics.json` (scores) and `<held_out>/predictions.h5` (the held-out predictions,
+for `viz.py`). Models stay in the DLC project under `dlc/`.
+Differently named experiments coexist; an existing name is never overwritten.
+"""
+
+from __future__ import annotations
+
+import json
+import tempfile
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+
+from . import augmentation as aug
+from . import data, metrics, robustness, splits
+
+# Paths from the repository root, wherever the command is run from.
+ROOT = Path(__file__).resolve().parents[1]
+LABELED_DIR = ROOT / "data" / "labeled-data"
+WORK_DIR = ROOT / "dlc"
+RESULTS_DIR = ROOT / "results"
+EXPERIMENT_FILE = "experiment.json"
+METRICS_FILE = "metrics.json"
+PREDICTIONS_FILE = "predictions.h5"
+EPOCHS = 100
+# Snapshots kept per fold besides the best one; the final epoch is always saved.
+MAX_SNAPSHOTS = 1
+
+
+@dataclass(frozen=True)
+class Condition:
+    """How the project is built (canonical or not) and which augmentations train it."""
+
+    canonical: bool
+    augmentations: tuple[aug.Augmentation, ...] = ()
+
+    def to_record(self) -> dict:
+        return {
+            "canonical": self.canonical,
+            "augmentations": [a.to_record() for a in self.augmentations],
+        }
+
+
+AUGMENTED = (aug.hflip(), aug.hist_eq(), aug.brightness_contrast(), aug.gamma())
+
+CONDITIONS = {
+    "no-aug": Condition(canonical=False),
+    "canonical": Condition(canonical=True),
+    "augmented": Condition(canonical=False, augmentations=AUGMENTED),
+    # Canonical frames all face one way, so no flip here: it would undo the canonicalization.
+    "both": Condition(
+        canonical=True,
+        augmentations=tuple(a for a in AUGMENTED if a.name != "hflip"),
+    ),
+}
+
+
+def save_predictions(
+    config_path: str | Path,
+    shuffle: int,
+    trainingsetindex: int,
+    held_out: str,
+    dest: Path,
+    device: str | None = None,
+) -> Path:
+    """Predict the held-out session with the selected snapshot and save it for `viz.py`.
+
+    Saved as a DLC table with rows ("labeled-data", session, image), like the label files,
+    so `viz.py` and `metrics.load_predictions` can both read it. Coordinates are in the
+    project's frames: mirrored ones for canonical projects.
+    """
+    import deeplabcut
+    from deeplabcut.utils import auxiliaryfunctions
+
+    cfg = auxiliaryfunctions.read_config(str(config_path))
+    session_dir = Path(cfg["project_path"]) / "labeled-data" / held_out
+    images = [str(p) for p in sorted(session_dir.glob(robustness.FRAME_PATTERN))]
+    with tempfile.TemporaryDirectory(prefix="predictions-") as tmp:
+        deeplabcut.analyze_images(
+            str(config_path),
+            images,
+            shuffle=shuffle,
+            trainingsetindex=trainingsetindex,
+            snapshot_index=-1,
+            destfolder=tmp,
+            device=device,
+            progress_bar=False,
+        )
+        (raw_file,) = Path(tmp).glob("image_predictions_*.h5")
+        raw = pd.read_hdf(raw_file)
+    if not isinstance(raw, pd.DataFrame):
+        raise TypeError(
+            f"Expected a DataFrame in {raw_file}, got {type(raw).__name__}."
+        )
+    raw.index = pd.MultiIndex.from_tuples(
+        [("labeled-data", held_out, Path(str(image)).name) for image in raw.index]
+    )
+    path = dest / PREDICTIONS_FILE
+    raw.to_hdf(path, key="df_with_missing", mode="w")
+    return path
+
+
+def run_experiment(
+    name: str,
+    condition: str,
+    labeled_dir: str | Path = LABELED_DIR,
+    work_dir: str | Path = WORK_DIR,
+    results_dir: str | Path = RESULTS_DIR,
+    held_out_sessions: Iterable[str] = splits.HELD_OUT_SESSIONS,
+    epochs: int = EPOCHS,
+    device: str | None = None,
+    **train_kwargs,
+) -> Path:
+    """Run one condition over every held-out session and store the results.
+
+    Args:
+        name: experiment name; also the DLC project's name and the results folder.
+        condition: a key of `CONDITIONS`.
+        epochs: training epochs per fold.
+        device: e.g. "cuda" or "cpu"; DLC picks one when None.
+        train_kwargs: passed on to `augmentation.train_network` (e.g. batch_size).
+
+    Returns:
+        The experiment's results folder.
+    """
+    if condition not in CONDITIONS:
+        raise ValueError(
+            f"Unknown condition {condition!r}; choose from {list(CONDITIONS)}."
+        )
+    chosen = CONDITIONS[condition]
+    out = Path(results_dir) / name
+    if out.exists():
+        raise FileExistsError(
+            f"Results for experiment '{name}' already exist in {out}; pick another name."
+        )
+
+    config = data.build_project(
+        str(labeled_dir), name, str(work_dir), canonical=chosen.canonical
+    )
+    folds = splits.loso(splits.merged_frames(config), held_out_sessions)
+    out.mkdir(parents=True)
+    record = {
+        "name": name,
+        "condition": condition,
+        **chosen.to_record(),
+        "config": str(Path(config).resolve()),
+        "epochs": epochs,
+        "held_out_sessions": list(folds),
+    }
+    (out / EXPERIMENT_FILE).write_text(json.dumps(record, indent=2), encoding="utf-8")
+
+    for shuffle, (held_out, fold) in enumerate(folds.items(), start=1):
+        index = splits.create_shuffle(config, shuffle, fold, held_out)
+        aug.apply(config, shuffle, chosen.augmentations)
+        aug.train_network(
+            config,
+            shuffle,
+            index,
+            epochs=epochs,
+            save_epochs=epochs,
+            max_snapshots_to_keep=MAX_SNAPSHOTS,
+            device=device,
+            **train_kwargs,
+        )
+        aug.check_training_log(config, shuffle)
+        snapshot = robustness.selected_snapshot(config, shuffle)
+        breakdown = robustness.evaluate_robustness(
+            config, shuffle, index, device=device
+        )
+        (out / held_out).mkdir()
+        predictions = save_predictions(
+            config, shuffle, index, held_out, out / held_out, device
+        )
+        fold_record = {
+            "experiment": name,
+            "condition": condition,
+            "held_out": held_out,
+            "shuffle": shuffle,
+            "trainingsetindex": index,
+            "snapshot": snapshot.name,
+            "snapshot_path": str(snapshot.resolve()),
+            "predictions": str(predictions.resolve()),
+            "metrics": breakdown["original"],
+            "robustness": breakdown,
+        }
+        metrics.save_metrics(fold_record, out / held_out / METRICS_FILE)
+        print(f"{name} | held out {held_out} | done ({snapshot.name})")
+    return out
+
+
+def load_results(results_dir: str | Path = RESULTS_DIR) -> pd.DataFrame:
+    """Read every stored fold back: one row per (experiment, held-out session, transform)."""
+    rows = []
+    for path in sorted(Path(results_dir).glob(f"*/*/{METRICS_FILE}")):
+        fold = metrics.load_metrics(path)
+        for transform, result in fold["robustness"].items():
+            rows.append(
+                {
+                    "experiment": fold["experiment"],
+                    "condition": fold["condition"],
+                    "held_out": fold["held_out"],
+                    "transform": transform,
+                    "snapshot": fold["snapshot"],
+                    **result["overall"],
+                    "orientation_accuracy": result["orientation_accuracy"],
+                }
+            )
+    if not rows:
+        raise FileNotFoundError(f"No {METRICS_FILE} found under {results_dir}.")
+    return pd.DataFrame(rows).set_index(["experiment", "held_out", "transform"])
+
+
+def compare(
+    results: pd.DataFrame, metric: str = "mean_error_px", transform: str = "original"
+) -> pd.DataFrame:
+    """One row per experiment, one column per held-out session (plus their mean)."""
+    table = results.xs(transform, level="transform")[metric].unstack("held_out")
+    table["mean"] = table.mean(axis=1)
+    return table
