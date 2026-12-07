@@ -30,10 +30,13 @@ from . import augmentation as aug
 from . import data, metrics, robustness
 
 KEYPOINTS = data.BODYPARTS
-_COLORS = {bp: plt.cm.rainbow(i / (len(KEYPOINTS) - 1)) for i, bp in enumerate(KEYPOINTS)}
+_COLORS = {
+    bp: plt.cm.rainbow(i / (len(KEYPOINTS) - 1)) for i, bp in enumerate(KEYPOINTS)
+}
 
 
 # ----- shared helpers ---------------------------------------------------------
+
 
 def _imread(path: Path) -> np.ndarray:
     p = str(Path(path).resolve())
@@ -51,8 +54,18 @@ def _save(fig: plt.Figure, output_path: str | Path | None, filename: str) -> Non
 
 
 def _legend(ax: plt.Axes) -> None:
-    handles = [Line2D([0], [0], marker="o", color="w", markerfacecolor=_COLORS[bp],
-                      markersize=8, label=bp) for bp in KEYPOINTS]
+    handles = [
+        Line2D(
+            [0],
+            [0],
+            marker="o",
+            color="w",
+            markerfacecolor=_COLORS[bp],
+            markersize=8,
+            label=bp,
+        )
+        for bp in KEYPOINTS
+    ]
     ax.legend(handles=handles, fontsize=7, loc="upper right", framealpha=0.6)
 
 
@@ -63,19 +76,36 @@ def _frame(df: pd.DataFrame, session: str, image: str | None) -> tuple[str, str]
     return session, image or images[0]
 
 
-def _draw(ax: plt.Axes, df: pd.DataFrame, frame: tuple[str, str], marker: str,
-          size: float, pcutoff: float | None = None) -> None:
+def _draw(
+    ax: plt.Axes,
+    df: pd.DataFrame,
+    frame: tuple[str, str],
+    marker: str,
+    size: float,
+    pcutoff: float | None = None,
+) -> None:
     row = df.loc[frame]
     for bp in KEYPOINTS:
         x, y = row.get((bp, "x")), row.get((bp, "y"))
         if pd.isna(x) or pd.isna(y):
             continue
         like = row.get((bp, "likelihood"))
-        faded = pcutoff is not None and like is not None and not pd.isna(like) and like < pcutoff
-        ax.scatter(x, y, marker=marker, s=size,
-                   facecolors="none" if faded else [_COLORS[bp]],
-                   edgecolors=[_COLORS[bp]] if faded else "black",
-                   linewidths=1.6 if faded else 0.4, alpha=0.9)
+        faded = (
+            pcutoff is not None
+            and like is not None
+            and not pd.isna(like)
+            and like < pcutoff
+        )
+        ax.scatter(
+            x,
+            y,
+            marker=marker,
+            s=size,
+            facecolors="none" if faded else [_COLORS[bp]],
+            edgecolors=[_COLORS[bp]] if faded else "black",
+            linewidths=1.6 if faded else 0.4,
+            alpha=0.9,
+        )
 
 
 def project_labeled_dir(config_path: str | Path) -> Path:
@@ -88,9 +118,15 @@ def project_labeled_dir(config_path: str | Path) -> Path:
 
 # ----- per-frame overlays -----------------------------------------------------
 
-def show_labels(labeled_dir: str | Path, labels: pd.DataFrame, session: str,
-                image: str | None = None, ax: plt.Axes | None = None,
-                output_path: str | Path | None = None) -> plt.Axes:
+
+def show_labels(
+    labeled_dir: str | Path,
+    labels: pd.DataFrame,
+    session: str,
+    image: str | None = None,
+    ax: plt.Axes | None = None,
+    output_path: str | Path | None = None,
+) -> plt.Axes:
     """Draw the human labels (dots) on one frame."""
     frame = _frame(labels, session, image)
     own = ax is None
@@ -101,14 +137,20 @@ def show_labels(labeled_dir: str | Path, labels: pd.DataFrame, session: str,
     ax.set_title(f"ground truth — {session}/{frame[1]}", fontsize=9)
     ax.axis("off")
     if own:
-        _legend(ax); _save(ax.figure, output_path, f"labels_{session}.png")
+        _legend(ax)
+        _save(ax.figure, output_path, f"labels_{session}.png")
     return ax
 
 
-def show_predictions(labeled_dir: str | Path, predictions: pd.DataFrame, session: str,
-                     image: str | None = None, pcutoff: float = metrics.PCUTOFF,
-                     ax: plt.Axes | None = None,
-                     output_path: str | Path | None = None) -> plt.Axes:
+def show_predictions(
+    labeled_dir: str | Path,
+    predictions: pd.DataFrame,
+    session: str,
+    image: str | None = None,
+    pcutoff: float = metrics.PCUTOFF,
+    ax: plt.Axes | None = None,
+    output_path: str | Path | None = None,
+) -> plt.Axes:
     """Draw predictions (filled triangles; hollow when below `pcutoff`) on one frame."""
     frame = _frame(predictions, session, image)
     own = ax is None
@@ -119,14 +161,20 @@ def show_predictions(labeled_dir: str | Path, predictions: pd.DataFrame, session
     ax.set_title(f"predictions — {session}/{frame[1]}", fontsize=9)
     ax.axis("off")
     if own:
-        _legend(ax); _save(ax.figure, output_path, f"predictions_{session}.png")
+        _legend(ax)
+        _save(ax.figure, output_path, f"predictions_{session}.png")
     return ax
 
 
-def compare_frame(labeled_dir: str | Path, labels: pd.DataFrame,
-                  predictions: pd.DataFrame, session: str, image: str | None = None,
-                  pcutoff: float = metrics.PCUTOFF,
-                  output_path: str | Path | None = None) -> plt.Figure:
+def compare_frame(
+    labeled_dir: str | Path,
+    labels: pd.DataFrame,
+    predictions: pd.DataFrame,
+    session: str,
+    image: str | None = None,
+    pcutoff: float = metrics.PCUTOFF,
+    output_path: str | Path | None = None,
+) -> plt.Figure:
     """Ground truth vs predictions on the same frame, side by side."""
     _, image = _frame(predictions, session, image)
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(14, 6))
@@ -138,18 +186,29 @@ def compare_frame(labeled_dir: str | Path, labels: pd.DataFrame,
     return fig
 
 
-def compare_models(labeled_dir: str | Path, labels: pd.DataFrame,
-                   predictions_by_name: Mapping[str, pd.DataFrame], session: str,
-                   image: str | None = None, pcutoff: float = metrics.PCUTOFF,
-                   output_path: str | Path | None = None) -> plt.Figure:
+def compare_models(
+    labeled_dir: str | Path,
+    labels: pd.DataFrame,
+    predictions_by_name: Mapping[str, pd.DataFrame],
+    session: str,
+    image: str | None = None,
+    pcutoff: float = metrics.PCUTOFF,
+    output_path: str | Path | None = None,
+) -> plt.Figure:
     """Ground truth + several models' predictions on the same frame, side by side."""
     names = list(predictions_by_name)
     _, image = _frame(labels, session, image)
     fig, axes = plt.subplots(1, len(names) + 1, figsize=(6.5 * (len(names) + 1), 6))
     show_labels(labeled_dir, labels, session, image, ax=axes[0])
     for ax, name in zip(axes[1:], names):
-        show_predictions(labeled_dir, predictions_by_name[name], session, image,
-                         pcutoff=pcutoff, ax=ax)
+        show_predictions(
+            labeled_dir,
+            predictions_by_name[name],
+            session,
+            image,
+            pcutoff=pcutoff,
+            ax=ax,
+        )
         ax.set_title(name, fontsize=10)
     _legend(axes[-1])
     fig.tight_layout()
@@ -159,9 +218,15 @@ def compare_models(labeled_dir: str | Path, labels: pd.DataFrame,
 
 # ----- augmentation preview ---------------------------------------------------
 
-def show_augmentation(labeled_dir: str | Path, session: str,
-                      augmentations: Iterable[aug.Augmentation], image: str | None = None,
-                      n: int = 4, output_path: str | Path | None = None) -> plt.Figure:
+
+def show_augmentation(
+    labeled_dir: str | Path,
+    session: str,
+    augmentations: Iterable[aug.Augmentation],
+    image: str | None = None,
+    n: int = 4,
+    output_path: str | Path | None = None,
+) -> plt.Figure:
     """Show a frame and `n` augmented versions, to see what the model trains on.
 
     Uses `augmentation.preview_transform`; labels are drawn so geometric transforms
@@ -171,8 +236,11 @@ def show_augmentation(labeled_dir: str | Path, session: str,
     frame = _frame(labels, session, image)
     img = _imread(Path(labeled_dir) / session / frame[1])
     row = labels.loc[frame]
-    named = [(bp, float(row[(bp, "x")]), float(row[(bp, "y")]))
-             for bp in KEYPOINTS if not pd.isna(row.get((bp, "x")))]
+    named = [
+        (bp, float(row[(bp, "x")]), float(row[(bp, "y")]))
+        for bp in KEYPOINTS
+        if not pd.isna(row.get((bp, "x")))
+    ]
     names = [bp for bp, _, _ in named]
     keypoints = [(x, y) for _, x, y in named]
     transform = aug.preview_transform(augmentations)
@@ -183,14 +251,25 @@ def show_augmentation(labeled_dir: str | Path, session: str,
         if i == 0:
             frame_img, points, title = img, keypoints, "original"
         else:
-            out = transform(image=img, keypoints=keypoints, class_labels=names,
-                            bboxes=[[0, 0, w, h]], bbox_labels=[0])
+            out = transform(
+                image=img,
+                keypoints=keypoints,
+                class_labels=names,
+                bboxes=[[0, 0, w, h]],
+                bbox_labels=[0],
+            )
             frame_img, points, title = out["image"], out["keypoints"], f"aug {i}"
         ax.imshow(frame_img)
         for bp, (x, y) in zip(names, points):
-            ax.scatter(x, y, s=45, color=[_COLORS[bp]], edgecolors="black", linewidths=0.4)
-        ax.set_title(title, fontsize=9); ax.axis("off")
-    fig.suptitle(f"{session}/{frame[1]} | {[a.name for a in augmentations] or 'none'}", fontsize=10)
+            ax.scatter(
+                x, y, s=45, color=[_COLORS[bp]], edgecolors="black", linewidths=0.4
+            )
+        ax.set_title(title, fontsize=9)
+        ax.axis("off")
+    fig.suptitle(
+        f"{session}/{frame[1]} | {[a.name for a in augmentations] or 'none'}",
+        fontsize=10,
+    )
     fig.tight_layout()
     _save(fig, output_path, f"augmentation_{session}.png")
     return fig
@@ -198,42 +277,78 @@ def show_augmentation(labeled_dir: str | Path, session: str,
 
 # ----- score charts (from a metrics.evaluate_run result) ----------------------
 
-def _bar(values: dict[str, float], order: list[str], title: str, xlabel: str,
-         ax: plt.Axes | None, output_path: str | Path | None, filename: str) -> plt.Axes:
+
+def _bar(
+    values: dict[str, float],
+    order: list[str],
+    title: str,
+    xlabel: str,
+    ax: plt.Axes | None,
+    output_path: str | Path | None,
+    filename: str,
+) -> plt.Axes:
     own = ax is None
     if own:
         _, ax = plt.subplots(figsize=(7, 5))
     labels = [k for k in order if k in values]
-    ax.barh(labels, [values[k] for k in labels]); ax.invert_yaxis()
-    ax.set_xlabel(xlabel); ax.set_title(title)
+    ax.barh(labels, [values[k] for k in labels])
+    ax.invert_yaxis()
+    ax.set_xlabel(xlabel)
+    ax.set_title(title)
     if own:
-        ax.figure.tight_layout(); _save(ax.figure, output_path, filename)
+        ax.figure.tight_layout()
+        _save(ax.figure, output_path, filename)
     return ax
 
 
-def plot_per_keypoint(result: dict, metric: str = "mean_error_px",
-                      ax: plt.Axes | None = None,
-                      output_path: str | Path | None = None) -> plt.Axes:
+def plot_per_keypoint(
+    result: dict,
+    metric: str = "mean_error_px",
+    ax: plt.Axes | None = None,
+    output_path: str | Path | None = None,
+) -> plt.Axes:
     """Per-keypoint `metric` from a `metrics.evaluate_run` result."""
     values = {bp: scores[metric] for bp, scores in result["per_keypoint"].items()}
-    return _bar(values, KEYPOINTS, f"per-keypoint {metric}", metric, ax,
-                output_path, f"per_keypoint_{metric}.png")
+    return _bar(
+        values,
+        KEYPOINTS,
+        f"per-keypoint {metric}",
+        metric,
+        ax,
+        output_path,
+        f"per_keypoint_{metric}.png",
+    )
 
 
-def plot_per_session(result: dict, metric: str = "mean_error_px",
-                     ax: plt.Axes | None = None,
-                     output_path: str | Path | None = None) -> plt.Axes:
+def plot_per_session(
+    result: dict,
+    metric: str = "mean_error_px",
+    ax: plt.Axes | None = None,
+    output_path: str | Path | None = None,
+) -> plt.Axes:
     """Per-session `metric` from a `metrics.evaluate_run` result."""
     values = {s: scores[metric] for s, scores in result["per_session"].items()}
-    return _bar(values, sorted(values), f"per-session {metric}", metric, ax,
-                output_path, f"per_session_{metric}.png")
+    return _bar(
+        values,
+        sorted(values),
+        f"per-session {metric}",
+        metric,
+        ax,
+        output_path,
+        f"per_session_{metric}.png",
+    )
 
 
 # ----- experiment comparison (from experiments.load_results) ------------------
 
-def plot_comparison(results: pd.DataFrame, metric: str = "mean_error_px",
-                    transform: str = "original", ax: plt.Axes | None = None,
-                    output_path: str | Path | None = None) -> plt.Axes:
+
+def plot_comparison(
+    results: pd.DataFrame,
+    metric: str = "mean_error_px",
+    transform: str = "original",
+    ax: plt.Axes | None = None,
+    output_path: str | Path | None = None,
+) -> plt.Axes:
     """Grouped bars of `metric` per experiment and held-out session, for one transform."""
     table = results.xs(transform, level="transform")[metric].unstack("held_out")
     own = ax is None
@@ -241,17 +356,24 @@ def plot_comparison(results: pd.DataFrame, metric: str = "mean_error_px",
         _, ax = plt.subplots(figsize=(10, 6))
     table.plot.bar(ax=ax)
     plt.setp(ax.get_xticklabels(), rotation=45, ha="right")
-    ax.set_ylabel(metric); ax.set_xlabel("experiment")
+    ax.set_ylabel(metric)
+    ax.set_xlabel("experiment")
     ax.set_title(f"{metric} by experiment and held-out session ({transform})")
     ax.legend(title="held out", fontsize=7)
     if own:
-        ax.figure.tight_layout(); _save(ax.figure, output_path, f"comparison_{metric}_{transform}.png")
+        ax.figure.tight_layout()
+        _save(ax.figure, output_path, f"comparison_{metric}_{transform}.png")
     return ax
 
 
-def plot_robustness(results: pd.DataFrame, experiment: str, held_out: str,
-                    metric: str = "mean_error_px", ax: plt.Axes | None = None,
-                    output_path: str | Path | None = None) -> plt.Axes:
+def plot_robustness(
+    results: pd.DataFrame,
+    experiment: str,
+    held_out: str,
+    metric: str = "mean_error_px",
+    ax: plt.Axes | None = None,
+    output_path: str | Path | None = None,
+) -> plt.Axes:
     """Bars of `metric` per robustness transform for one fold — the invariance view.
 
     A biased model swings across transforms; an invariant one stays flat.
@@ -265,5 +387,77 @@ def plot_robustness(results: pd.DataFrame, experiment: str, held_out: str,
     ax.set_ylabel(metric)
     ax.set_title(f"{experiment} | held out {held_out} | {metric} by transform")
     if own:
-        ax.figure.tight_layout(); _save(ax.figure, output_path, f"robustness_{experiment}_{held_out}.png")
+        ax.figure.tight_layout()
+        _save(ax.figure, output_path, f"robustness_{experiment}_{held_out}.png")
     return ax
+
+
+# ----- predictions (reuses robustness) ----------------------------------------
+
+
+def predict_session(
+    config_path: str | Path,
+    shuffle: int,
+    trainingsetindex: int,
+    session: str,
+    device: str | None = None,
+) -> pd.DataFrame:
+    """Predict one session's frames with a fold's selected snapshot, as a DataFrame.
+
+    Reuses `robustness`'s inference so the snapshot choice matches the rest of the
+    pipeline. The predictions are not written anywhere permanent.
+    """
+    session_dir = project_labeled_dir(config_path) / session
+    with tempfile.TemporaryDirectory() as tmp:
+        return robustness._predict(
+            config_path, shuffle, trainingsetindex, session_dir, Path(tmp), device
+        )
+
+
+# ----- training curves (fold-aware) -------------------------------------------
+
+
+def plot_training_curves(
+    config_path: str | Path, shuffle: int, output_path: str | Path | None = None
+) -> plt.Figure:
+    """Train/validation loss and validation metrics over epochs for one fold.
+
+    Validation is DLC's "test" set here (the fold's val split), used to pick the
+    snapshot — so these curves are the overfitting view, per fold.
+    """
+    stats = pd.read_csv(
+        robustness.train_folder(config_path, shuffle) / "learning_stats.csv"
+    )
+    evals = stats.dropna(subset=["metrics/test.rmse"])
+    snapshot = robustness.selected_snapshot(config_path, shuffle)
+    selected_epoch = int(snapshot.stem.split("-")[-1])
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5))
+    a1.plot(stats["step"], stats["losses/train.total_loss"], label="train")
+    a1.plot(
+        evals["step"], evals["losses/eval.total_loss"], marker="o", label="validation"
+    )
+    a1.set_yscale("log")
+    a1.set_xlabel("epoch")
+    a1.set_ylabel("loss")
+    a1.set_title("loss — train vs validation")
+    a1.legend()
+
+    a2.plot(
+        evals["step"], evals["metrics/test.rmse"], marker="o", label="mean error (val)"
+    )
+    a2.axvline(
+        selected_epoch,
+        color="grey",
+        ls="--",
+        label=f"selected snapshot (epoch {selected_epoch})",
+    )
+    a2.set_xlabel("epoch")
+    a2.set_ylabel("error (px)")
+    a2.set_title("validation error")
+    a2.legend()
+
+    fig.suptitle(f"shuffle {shuffle}", fontsize=10)
+    fig.tight_layout()
+    _save(fig, output_path, f"training_shuffle{shuffle}.png")
+    return fig
