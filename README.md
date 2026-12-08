@@ -54,6 +54,8 @@ The data is provided by the Priestley Lab and is **not** included in this reposi
 
 ## Running an experiment
 
+For a guided walkthrough, open [`tutorial.ipynb`](tutorial.ipynb): it trains a tiny demo model on CPU in a few minutes, then visualizes the saved results in `results/` with `src/viz.py`.
+
 From the repo root, with the `ml4science` env active and the lab data in `data/labeled-data/`:
 
 ```
