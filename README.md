@@ -31,6 +31,7 @@ Alongside the neural data, the lab uses behavioral signals : running speed, lick
 ├── data/              # raw & processed data — gitignored, never pushed
 ├── src/               # reusable code, importable as a package
 ├── results/           # figures and outputs
+├── tutorial.ipynb     # walkthrough: train a demo model, visualize results
 └── requirements.txt   # pinned dependencies
 ```
 
