@@ -92,6 +92,20 @@ python -c "from src.experiments import load_results, compare; print(compare(load
 
 `viz.show_swap` draws one swapped frame, with the model's predictions from `robustness.predict_transformed(config, shuffle, trainingsetindex, "swap")`.
 
+### Grad-CAM
+
+`src/gradcam.py` shows where a trained model looks: each keypoint's heatmap peak is back-propagated to the backbone's output, which gives a map over the frame (Grad-CAM). How much of that map falls inside the eye box (the box the swap test moves) is stored per fold in `attention.csv`, next to `metrics.json`. It needs the fold's trained model on disk (`config=` as above):
+
+```
+python -c "from src.experiments import add_attention; add_attention('baseline-v1', '115300')"
+python -c "from src.experiments import load_attention, compare_attention; print(compare_attention(load_attention()))"
+```
+
+- `eye_share`: share of the attention inside the eye box, for each keypoint and for their mean (`bodypart` = `all`).
+- `chance`: the box's share of the frame, which is what attention spread evenly would score. A model that uses the eye scores well above it.
+
+To see the maps, load folds with `experiments.load_fold_model(name, held_out)`. Then use `viz.show_gradcam` for one frame (one keypoint, or all of them), `viz.compare_gradcam` for the same frame under several models side by side, and `viz.plot_attention` for the shares per experiment.
+
 ## Code style
 
 We keep code readable through clear naming and type hints rather than heavy commenting. Inline comments are reserved for the non-obvious *why* — never to restate what the code already says.
