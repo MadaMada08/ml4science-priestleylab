@@ -13,6 +13,8 @@ recorded with the results, so `load_results` / `compare` stay self-describing.
 Results go to `results/<name>/`: `experiment.json` (the condition) and, per fold,
 `<held_out>/metrics.json` (scores) and `<held_out>/predictions.h5` (the held-out predictions,
 for `viz.py`). Models stay in the DLC project under `dlc/`.
+`add_attention` later adds `<held_out>/attention.csv`: how much of the model's Grad-CAM
+attention sits on the eye (`gradcam`).
 Differently named experiments coexist; an existing name is never overwritten.
 """
 
@@ -27,7 +29,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import augmentation as aug
-from . import data, metrics, robustness, splits
+from . import data, gradcam, metrics, robustness, splits
 
 # Paths from the repository root, wherever the command is run from.
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +39,7 @@ RESULTS_DIR = ROOT / "results"
 EXPERIMENT_FILE = "experiment.json"
 METRICS_FILE = "metrics.json"
 PREDICTIONS_FILE = "predictions.h5"
+ATTENTION_FILE = "attention.csv"
 EPOCHS = 100
 NET_TYPE = "resnet_50"
 # Single-animal backbones DLC 3.0 trains without a separate detector.
@@ -313,6 +316,17 @@ def compare(
     return table
 
 
+def _stored_fold(
+    name: str, held_out: str, config: str | Path | None, results_dir: str | Path
+) -> tuple[str | Path, dict]:
+    """A stored fold's DLC config (from `experiment.json` unless given) and its record."""
+    out = Path(results_dir) / name
+    if config is None:
+        record = json.loads((out / EXPERIMENT_FILE).read_text(encoding="utf-8"))
+        config = record["config"]
+    return config, metrics.load_metrics(out / held_out / METRICS_FILE)
+
+
 def add_transforms(
     name: str,
     held_out: str,
@@ -330,12 +344,8 @@ def add_transforms(
     Returns:
         The updated metrics.json.
     """
-    out = Path(results_dir) / name
-    if config is None:
-        record = json.loads((out / EXPERIMENT_FILE).read_text(encoding="utf-8"))
-        config = record["config"]
-    path = out / held_out / METRICS_FILE
-    fold = metrics.load_metrics(path)
+    config, fold = _stored_fold(name, held_out, config, results_dir)
+    path = Path(results_dir) / name / held_out / METRICS_FILE
     fold["robustness"].update(
         robustness.evaluate_robustness(
             config, fold["shuffle"], fold["trainingsetindex"], transforms, device
@@ -343,3 +353,67 @@ def add_transforms(
     )
     metrics.save_metrics(fold, path)
     return path
+
+
+def load_fold_model(
+    name: str,
+    held_out: str,
+    config: str | Path | None = None,
+    results_dir: str | Path = RESULTS_DIR,
+    device: str | None = None,
+) -> gradcam.Model:
+    """Load a stored fold's trained model, at the snapshot it was scored with, for Grad-CAM.
+
+    As for `add_transforms`, pass `config` if the DLC project was moved or copied.
+    """
+    config, fold = _stored_fold(name, held_out, config, results_dir)
+    snapshot = robustness.train_folder(config, fold["shuffle"]) / fold["snapshot"]
+    return gradcam.load_model(config, fold["shuffle"], snapshot, device)
+
+
+def add_attention(
+    name: str,
+    held_out: str,
+    config: str | Path | None = None,
+    results_dir: str | Path = RESULTS_DIR,
+    max_frames: int | None = None,
+    device: str | None = None,
+) -> Path:
+    """Store how much of a fold's Grad-CAM attention sits on the eye, without retraining.
+
+    Runs `gradcam.attention_on_eye` on the held-out frames and writes it to the fold's
+    `attention.csv`, which `load_attention` reads back.
+
+    Returns:
+        The attention.csv path.
+    """
+    model = load_fold_model(name, held_out, config, results_dir, device)
+    path = Path(results_dir) / name / held_out / ATTENTION_FILE
+    gradcam.attention_on_eye(model, max_frames).to_csv(path, index=False)
+    return path
+
+
+def load_attention(results_dir: str | Path = RESULTS_DIR) -> pd.DataFrame:
+    """Read every stored attention.csv: one row per (experiment, held-out, image, bodypart)."""
+    tables = []
+    for path in sorted(Path(results_dir).glob(f"*/*/{ATTENTION_FILE}")):
+        table = pd.read_csv(path, dtype={"session": str, "image": str})
+        table.insert(0, "experiment", path.parent.parent.name)
+        table.insert(1, "held_out", path.parent.name)
+        tables.append(table.drop(columns="session"))
+    if not tables:
+        raise FileNotFoundError(f"No {ATTENTION_FILE} found under {results_dir}.")
+    return pd.concat(tables).set_index(["experiment", "held_out", "image", "bodypart"])
+
+
+def compare_attention(
+    attention: pd.DataFrame, metric: str = "eye_share", bodypart: str = gradcam.ALL
+) -> pd.DataFrame:
+    """Mean `metric` over frames: one row per experiment, one column per held-out session.
+
+    Read `eye_share` against `chance`, the share attention spread evenly would get.
+    """
+    frames = attention.xs(bodypart, level="bodypart")[metric]
+    table = frames.groupby(level=["experiment", "held_out"]).mean().unstack("held_out")
+    table["mean"] = table.mean(axis=1)
+    return table
