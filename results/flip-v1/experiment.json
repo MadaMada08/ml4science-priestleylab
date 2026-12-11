@@ -1,0 +1,26 @@
+{
+  "name": "flip-v1",
+  "condition": "flip-only",
+  "canonical": false,
+  "augmentations": [
+    {
+      "name": "hflip",
+      "params": {
+        "p": 0.5
+      }
+    }
+  ],
+  "config": "C:\\Users\\edoua\\Documents\\ml4science-priestleylab\\dlc\\flip-v1-dani-2026-12-09\\config.yaml",
+  "epochs": 100,
+  "held_out_sessions": [
+    "110535",
+    "171101",
+    "135059",
+    "115300"
+  ],
+  "training": {
+    "net_type": "resnet_50",
+    "lr": 0.0005,
+    "batch_size": 8
+  }
+}
