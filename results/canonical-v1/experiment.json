@@ -1,0 +1,14 @@
+{
+  "name": "canonical-v1",
+  "condition": "canonical",
+  "canonical": true,
+  "augmentations": [],
+  "config": "C:\\Users\\edoua\\Documents\\ml4science-priestleylab\\dlc\\canonical-v1-dani-2026-12-09\\config.yaml",
+  "epochs": 100,
+  "held_out_sessions": [
+    "110535",
+    "171101",
+    "135059",
+    "115300"
+  ]
+}

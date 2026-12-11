@@ -1,0 +1,43 @@
+{
+  "name": "both-v1",
+  "condition": "both",
+  "canonical": true,
+  "augmentations": [
+    {
+      "name": "hist_eq",
+      "params": {
+        "p": 0.5
+      }
+    },
+    {
+      "name": "brightness_contrast",
+      "params": {
+        "brightness": [
+          0.7,
+          2.2
+        ],
+        "contrast": [
+          0.75,
+          1.4
+        ],
+        "p": 0.5
+      }
+    },
+    {
+      "name": "gamma",
+      "params": {
+        "low": 0.5,
+        "high": 1.6,
+        "p": 0.5
+      }
+    }
+  ],
+  "config": "C:\\Users\\edoua\\Documents\\ml4science-priestleylab\\dlc\\both-v1-dani-2026-12-09\\config.yaml",
+  "epochs": 100,
+  "held_out_sessions": [
+    "110535",
+    "171101",
+    "135059",
+    "115300"
+  ]
+}
