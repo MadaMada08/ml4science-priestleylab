@@ -311,3 +311,35 @@ def compare(
     table = results.xs(transform, level="transform")[metric].unstack("held_out")
     table["mean"] = table.mean(axis=1)
     return table
+
+
+def add_transforms(
+    name: str,
+    held_out: str,
+    transforms: Iterable[str] = ("swap",),
+    config: str | Path | None = None,
+    results_dir: str | Path = RESULTS_DIR,
+    device: str | None = None,
+) -> Path:
+    """Score a stored fold under more robustness transforms, without retraining it.
+
+    For folds that predate a transform, e.g. "swap". The fold's trained model must be on
+    disk: by default where `experiment.json` says its DLC project is; pass `config` (the
+    project's config.yaml) if the project was moved or copied from another machine.
+
+    Returns:
+        The updated metrics.json.
+    """
+    out = Path(results_dir) / name
+    if config is None:
+        record = json.loads((out / EXPERIMENT_FILE).read_text(encoding="utf-8"))
+        config = record["config"]
+    path = out / held_out / METRICS_FILE
+    fold = metrics.load_metrics(path)
+    fold["robustness"].update(
+        robustness.evaluate_robustness(
+            config, fold["shuffle"], fold["trainingsetindex"], transforms, device
+        )
+    )
+    metrics.save_metrics(fold, path)
+    return path

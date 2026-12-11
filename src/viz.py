@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.patches import Rectangle
 from PIL import Image
 
 from . import augmentation as aug
@@ -272,6 +273,77 @@ def show_augmentation(
     )
     fig.tight_layout()
     _save(fig, output_path, f"augmentation_{session}.png")
+    return fig
+
+
+# ----- eye-swap test ----------------------------------------------------------
+
+
+def _outline(ax: plt.Axes, box: robustness.Box, style: str, label: str) -> None:
+    x0, y0, x1, y1 = box
+    ax.add_patch(
+        Rectangle(
+            (x0, y0),
+            x1 - x0,
+            y1 - y0,
+            fill=False,
+            edgecolor="white",
+            linestyle=style,
+            linewidth=1.2,
+            label=label,
+        )
+    )
+
+
+def show_swap(
+    labeled_dir: str | Path,
+    labels: pd.DataFrame,
+    session: str,
+    image: str | None = None,
+    predictions: pd.DataFrame | None = None,
+    pcutoff: float = metrics.PCUTOFF,
+    output_path: str | Path | None = None,
+) -> plt.Figure:
+    """The eye-swap test on one frame: the original with its eye box, then the swapped frame.
+
+    The swap is drawn again exactly as `robustness` builds it, with the labels moved along
+    with the eye. Pass the model's predictions on the swapped session
+    (`robustness.predict_transformed(..., "swap")`) to see whether they follow the eye or
+    stay where it was. For a canonical project, pass its own labeled-data folder
+    (`project_labeled_dir`) and labels, whose frames are the ones its model saw.
+    """
+    frame = _frame(labels, session, image)
+    session_dir = Path(labeled_dir) / session
+    img = _imread(session_dir / frame[1])
+    row = labels.loc[frame]
+    points = np.array([[row[(bp, "x")], row[(bp, "y")]] for bp in KEYPOINTS], float)
+    swapped, box, patch = robustness.swap_frame(
+        img, points, robustness.swap_seed(session_dir, frame[1])
+    )
+    if box is None or patch is None:
+        raise ValueError(f"{session}/{frame[1]} has no labeled keypoint to swap.")
+    moved = labels.loc[[frame]].copy()
+    moved[[(bp, "x") for bp in KEYPOINTS]] += patch[0] - box[0]
+    moved[[(bp, "y") for bp in KEYPOINTS]] += patch[1] - box[1]
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(14, 6))
+    a1.imshow(img)
+    _draw(a1, labels, frame, marker="o", size=45)
+    _outline(a1, box, "-", "eye box")
+    _outline(a1, patch, "--", "swapped with")
+    a1.set_title(f"original — {session}/{frame[1]}", fontsize=9)
+    a2.imshow(swapped)
+    _draw(a2, moved, frame, marker="o", size=45)
+    if predictions is not None:
+        _draw(a2, predictions, frame, marker="^", size=60, pcutoff=pcutoff)
+    _outline(a2, box, "--", "where the eye was")
+    _outline(a2, patch, "-", "where the eye is")
+    a2.set_title("swapped — labels moved with the eye", fontsize=9)
+    for ax in (a1, a2):
+        ax.axis("off")
+        ax.legend(fontsize=7, loc="lower right", framealpha=0.6)
+    fig.tight_layout()
+    _save(fig, output_path, f"swap_{session}.png")
     return fig
 
 
