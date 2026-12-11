@@ -75,6 +75,23 @@ Compare runs:
 python -c "from src.experiments import load_results, compare; print(compare(load_results()))"
 ```
 
+### Eye-swap test
+
+Every fold is also scored with its eye swapped with a random patch of the same frame (transform `swap` in `src/robustness.py`), to see whether the model uses the eye or its surroundings. In `metrics.json`, under `robustness.swap`:
+
+- `follows_eye_rate`: share of keypoints predicted closer to the moved eye than to where it was. Near 1: the model uses the eye. Near 0: it uses the context.
+- `mean_error_px`: error against the moved eye; `context_error_px`: distance to where the eye was.
+- `detection_rate`: drops if the model loses confidence without the eye's usual surroundings.
+
+Folds trained before this test can be scored without retraining, with their trained model on disk (pass `config=` to point to the project's `config.yaml` if it was moved):
+
+```
+python -c "from src.experiments import add_transforms; add_transforms('baseline-v1', '110535')"
+python -c "from src.experiments import load_results, compare; print(compare(load_results(), 'follows_eye_rate', 'swap'))"
+```
+
+`viz.show_swap` draws one swapped frame, with the model's predictions from `robustness.predict_transformed(config, shuffle, trainingsetindex, "swap")`.
+
 ## Code style
 
 We keep code readable through clear naming and type hints rather than heavy commenting. Inline comments are reserved for the non-obvious *why* — never to restate what the code already says.
