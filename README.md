@@ -62,8 +62,10 @@ python run.py <name>-test <condition> --epochs 5 --held-out 110535 # quick check
 ```
 
 - `<name>`: new for every run (an existing name is refused)
-- `<condition>`: `no-aug`, `canonical`, `augmented` or `both` (defined in `src/experiments.py`, `CONDITIONS`)
-- options: `--epochs N`, `--device cpu`, `--held-out <sessions>`
+- `<condition>`: `no-aug`, `canonical`, `augmented`, `both`, `flip-only`, `light-only` or `soft-light` (defined in `src/experiments.py`, `CONDITIONS`)
+- options: `--net <backbone>` (default `resnet_50`; also `resnet_101`, `hrnet_w18/w32/w48`, `cspnext_s/m/x`), `--lr X`, `--batch-size N`, `--epochs N`, `--device cpu`, `--held-out <sessions>`
+
+The backbone, learning rate and batch size are saved with the results, so `load_results` / `compare` show them.
 
 Output: `results/<name>/<held_out>/metrics.json` (scores) and `predictions.h5` (for viz). Models go to `dlc/`.
 
