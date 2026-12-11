@@ -7,6 +7,9 @@ session (`splits`), applies the condition's augmentations (`augmentation`), trai
 and scores the held-out session at the snapshot chosen on validation, under every robustness
 transform (`robustness`). The held-out session is never used to choose anything.
 
+The backbone (`net_type`), learning rate and batch size can be set per run; they are
+recorded with the results, so `load_results` / `compare` stay self-describing.
+
 Results go to `results/<name>/`: `experiment.json` (the condition) and, per fold,
 `<held_out>/metrics.json` (scores) and `<held_out>/predictions.h5` (the held-out predictions,
 for `viz.py`). Models stay in the DLC project under `dlc/`.
@@ -35,6 +38,18 @@ EXPERIMENT_FILE = "experiment.json"
 METRICS_FILE = "metrics.json"
 PREDICTIONS_FILE = "predictions.h5"
 EPOCHS = 100
+NET_TYPE = "resnet_50"
+# Single-animal backbones DLC 3.0 trains without a separate detector.
+NET_TYPES = (
+    "resnet_50",
+    "resnet_101",
+    "hrnet_w18",
+    "hrnet_w32",
+    "hrnet_w48",
+    "cspnext_s",
+    "cspnext_m",
+    "cspnext_x",
+)
 # Snapshots kept per fold besides the best one; the final epoch is always saved.
 MAX_SNAPSHOTS = 1
 
@@ -64,7 +79,55 @@ CONDITIONS = {
         canonical=True,
         augmentations=tuple(a for a in AUGMENTED if a.name != "hflip"),
     ),
+    # Ablations of "augmented": orientation alone, lighting alone, milder lighting.
+    "flip-only": Condition(canonical=False, augmentations=(aug.hflip(),)),
+    "light-only": Condition(
+        canonical=False,
+        augmentations=tuple(a for a in AUGMENTED if a.name != "hflip"),
+    ),
+    "soft-light": Condition(
+        canonical=False,
+        augmentations=(
+            aug.hflip(),
+            aug.brightness_contrast(brightness=(0.8, 1.3), contrast=(0.85, 1.2)),
+            aug.gamma(0.7, 1.4),
+        ),
+    ),
 }
+
+
+def configure_training(
+    config_path: str | Path,
+    shuffle: int,
+    lr: float | None = None,
+    batch_size: int | None = None,
+) -> dict:
+    """Set a shuffle's learning rate and batch size, and return what it will train with.
+
+    DLC lowers the learning rate at fixed epochs; when `lr` is given, those later values are
+    scaled by the same factor, so the whole schedule moves, not only its start.
+    """
+    from deeplabcut.utils import auxiliaryfunctions
+
+    path = robustness.train_folder(config_path, shuffle) / "pytorch_config.yaml"
+    cfg = auxiliaryfunctions.read_plainconfig(str(path))
+    optimizer = cfg["runner"]["optimizer"]["params"]
+    if lr is not None:
+        factor = lr / optimizer["lr"]
+        optimizer["lr"] = lr
+        schedule = (cfg["runner"].get("scheduler") or {}).get("params", {})
+        if "lr_list" in schedule:
+            schedule["lr_list"] = [
+                [value * factor for value in step] for step in schedule["lr_list"]
+            ]
+    if batch_size is not None:
+        cfg["train_settings"]["batch_size"] = batch_size
+    auxiliaryfunctions.write_plainconfig(str(path), cfg)
+    return {
+        "net_type": cfg["net_type"],
+        "lr": optimizer["lr"],
+        "batch_size": cfg["train_settings"]["batch_size"],
+    }
 
 
 def save_predictions(
@@ -120,6 +183,9 @@ def run_experiment(
     results_dir: str | Path = RESULTS_DIR,
     held_out_sessions: Iterable[str] = splits.HELD_OUT_SESSIONS,
     epochs: int = EPOCHS,
+    net_type: str = NET_TYPE,
+    lr: float | None = None,
+    batch_size: int | None = None,
     device: str | None = None,
     **train_kwargs,
 ) -> Path:
@@ -129,6 +195,9 @@ def run_experiment(
         name: experiment name; also the DLC project's name and the results folder.
         condition: a key of `CONDITIONS`.
         epochs: training epochs per fold.
+        net_type: the backbone, one of `NET_TYPES`.
+        lr: starting learning rate; DLC's default (and schedule) when None.
+        batch_size: training batch size; DLC's default when None.
         device: e.g. "cuda" or "cpu"; DLC picks one when None.
         train_kwargs: passed on to `augmentation.train_network` (e.g. batch_size).
 
@@ -139,6 +208,8 @@ def run_experiment(
         raise ValueError(
             f"Unknown condition {condition!r}; choose from {list(CONDITIONS)}."
         )
+    if net_type not in NET_TYPES:
+        raise ValueError(f"Unknown net_type {net_type!r}; choose from {NET_TYPES}.")
     chosen = CONDITIONS[condition]
     out = Path(results_dir) / name
     if out.exists():
@@ -159,11 +230,16 @@ def run_experiment(
         "epochs": epochs,
         "held_out_sessions": list(folds),
     }
-    (out / EXPERIMENT_FILE).write_text(json.dumps(record, indent=2), encoding="utf-8")
+    experiment_file = out / EXPERIMENT_FILE
+    experiment_file.write_text(json.dumps(record, indent=2), encoding="utf-8")
 
     for shuffle, (held_out, fold) in enumerate(folds.items(), start=1):
-        index = splits.create_shuffle(config, shuffle, fold, held_out)
+        index = splits.create_shuffle(config, shuffle, fold, held_out, net_type)
         aug.apply(config, shuffle, chosen.augmentations)
+        training = configure_training(config, shuffle, lr, batch_size)
+        if shuffle == 1:
+            record["training"] = training
+            experiment_file.write_text(json.dumps(record, indent=2), encoding="utf-8")
         aug.train_network(
             config,
             shuffle,
@@ -189,6 +265,7 @@ def run_experiment(
             "held_out": held_out,
             "shuffle": shuffle,
             "trainingsetindex": index,
+            "training": training,
             "snapshot": snapshot.name,
             "snapshot_path": str(snapshot.resolve()),
             "predictions": str(predictions.resolve()),
@@ -205,6 +282,8 @@ def load_results(results_dir: str | Path = RESULTS_DIR) -> pd.DataFrame:
     rows = []
     for path in sorted(Path(results_dir).glob(f"*/*/{METRICS_FILE}")):
         fold = metrics.load_metrics(path)
+        # Runs from before backbones could be chosen all trained resnet_50.
+        training = fold.get("training", {"net_type": NET_TYPE})
         for transform, result in fold["robustness"].items():
             rows.append(
                 {
@@ -212,6 +291,9 @@ def load_results(results_dir: str | Path = RESULTS_DIR) -> pd.DataFrame:
                     "condition": fold["condition"],
                     "held_out": fold["held_out"],
                     "transform": transform,
+                    "net_type": training.get("net_type"),
+                    "lr": training.get("lr"),
+                    "batch_size": training.get("batch_size"),
                     "snapshot": fold["snapshot"],
                     **result["overall"],
                     "orientation_accuracy": result["orientation_accuracy"],
