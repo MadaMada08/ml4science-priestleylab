@@ -31,6 +31,7 @@ Alongside the neural data, the lab uses behavioral signals : running speed, lick
 ├── data/              # raw & processed data — gitignored, never pushed
 ├── src/               # reusable code, importable as a package
 ├── results/           # figures and outputs
+├── tutorial.ipynb     # walkthrough: train a demo model, visualize results
 └── requirements.txt   # pinned dependencies
 ```
 
@@ -53,6 +54,8 @@ Run the tests from the repository root with `python -m pytest`. The tests that t
 The data is provided by the Priestley Lab and is **not** included in this repository (`data/` is gitignored). Instructions on how to obtain and place the data will be added here later after discussion with the lab and the CS-433 team.
 
 ## Running an experiment
+
+For a guided walkthrough, open [`tutorial.ipynb`](tutorial.ipynb): it trains a tiny demo model on CPU in a few minutes, then visualizes the saved results in `results/` with `src/viz.py`.
 
 From the repo root, with the `ml4science` env active and the lab data in `data/labeled-data/`:
 
