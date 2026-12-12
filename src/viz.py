@@ -24,10 +24,11 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.patches import Rectangle
 from PIL import Image
 
 from . import augmentation as aug
-from . import data, metrics, robustness
+from . import data, gradcam, metrics, robustness
 
 KEYPOINTS = data.BODYPARTS
 _COLORS = {
@@ -273,6 +274,201 @@ def show_augmentation(
     fig.tight_layout()
     _save(fig, output_path, f"augmentation_{session}.png")
     return fig
+
+
+# ----- eye-swap test ----------------------------------------------------------
+
+
+def _outline(ax: plt.Axes, box: robustness.Box, style: str, label: str) -> None:
+    x0, y0, x1, y1 = box
+    ax.add_patch(
+        Rectangle(
+            (x0, y0),
+            x1 - x0,
+            y1 - y0,
+            fill=False,
+            edgecolor="white",
+            linestyle=style,
+            linewidth=1.2,
+            label=label,
+        )
+    )
+
+
+def show_swap(
+    labeled_dir: str | Path,
+    labels: pd.DataFrame,
+    session: str,
+    image: str | None = None,
+    predictions: pd.DataFrame | None = None,
+    pcutoff: float = metrics.PCUTOFF,
+    output_path: str | Path | None = None,
+) -> plt.Figure:
+    """The eye-swap test on one frame: the original with its eye box, then the swapped frame.
+
+    The swap is drawn again exactly as `robustness` builds it, with the labels moved along
+    with the eye. Pass the model's predictions on the swapped session
+    (`robustness.predict_transformed(..., "swap")`) to see whether they follow the eye or
+    stay where it was. For a canonical project, pass its own labeled-data folder
+    (`project_labeled_dir`) and labels, whose frames are the ones its model saw.
+    """
+    frame = _frame(labels, session, image)
+    session_dir = Path(labeled_dir) / session
+    img = _imread(session_dir / frame[1])
+    row = labels.loc[frame]
+    points = np.array([[row[(bp, "x")], row[(bp, "y")]] for bp in KEYPOINTS], float)
+    swapped, box, patch = robustness.swap_frame(
+        img, points, robustness.swap_seed(session_dir, frame[1])
+    )
+    if box is None or patch is None:
+        raise ValueError(f"{session}/{frame[1]} has no labeled keypoint to swap.")
+    moved = labels.loc[[frame]].copy()
+    moved[[(bp, "x") for bp in KEYPOINTS]] += patch[0] - box[0]
+    moved[[(bp, "y") for bp in KEYPOINTS]] += patch[1] - box[1]
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(14, 6))
+    a1.imshow(img)
+    _draw(a1, labels, frame, marker="o", size=45)
+    _outline(a1, box, "-", "eye box")
+    _outline(a1, patch, "--", "swapped with")
+    a1.set_title(f"original — {session}/{frame[1]}", fontsize=9)
+    a2.imshow(swapped)
+    _draw(a2, moved, frame, marker="o", size=45)
+    if predictions is not None:
+        _draw(a2, predictions, frame, marker="^", size=60, pcutoff=pcutoff)
+    _outline(a2, box, "--", "where the eye was")
+    _outline(a2, patch, "-", "where the eye is")
+    a2.set_title("swapped — labels moved with the eye", fontsize=9)
+    for ax in (a1, a2):
+        ax.axis("off")
+        ax.legend(fontsize=7, loc="lower right", framealpha=0.6)
+    fig.tight_layout()
+    _save(fig, output_path, f"swap_{session}.png")
+    return fig
+
+
+# ----- attention (Grad-CAM, from gradcam) ------------------------------------
+
+
+def show_gradcam(
+    model: gradcam.Model,
+    session: str | None = None,
+    image: str | None = None,
+    bodypart: str | None = None,
+    layer: str = gradcam.TARGET_LAYER,
+    pcutoff: float = metrics.PCUTOFF,
+    ax: plt.Axes | None = None,
+    output_path: str | Path | None = None,
+) -> plt.Axes:
+    """Where `model` looked on one frame: its Grad-CAM map over the frame.
+
+    The map is `bodypart`'s, or the mean over keypoints when None; the triangles are the
+    predictions it explains (hollow below `pcutoff`) and the white box is the eye box the
+    swap test moves. The map fades out where attention is low. The frame is the model's own (mirrored for a canonical project) and
+    the session defaults to its held-out one.
+    """
+    labels = metrics.load_labels(model.labeled_dir)
+    frame = _frame(labels, session or model.held_out, image)
+    path = model.labeled_dir / frame[0] / frame[1]
+    attention = gradcam.gradcam(model, path, layer)
+    cam = attention.map(bodypart)
+    predictions = pd.DataFrame(
+        [attention.predictions.ravel()],
+        index=pd.MultiIndex.from_tuples([frame]),
+        columns=pd.MultiIndex.from_product(
+            [attention.bodyparts, metrics.PREDICTION_COORDS]
+        ),
+    )
+    if bodypart is not None:
+        predictions = predictions[[bodypart]]
+
+    own = ax is None
+    if own:
+        _, ax = plt.subplots(figsize=(8, 6.5))
+    ax.imshow(_imread(path))
+    ax.imshow(cam, cmap="jet", alpha=0.6 * cam, vmin=0, vmax=1)
+    _draw(ax, predictions, frame, marker="^", size=60, pcutoff=pcutoff)
+    title = f"{frame[0]}/{frame[1]} | {bodypart or 'all keypoints'}"
+    box = robustness.eye_box(gradcam.label_points(labels.loc[frame]), cam.shape)
+    if box is not None:
+        _outline(ax, box, "-", "eye box")
+        share, level = gradcam.eye_share(cam, box), gradcam.chance(box, cam.shape)
+        title += f" | {share:.0%} on the eye (chance {level:.0%})"
+    ax.set_title(title, fontsize=9)
+    ax.axis("off")
+    if own:
+        ax.figure.tight_layout()
+        stem = Path(frame[1]).stem
+        _save(ax.figure, output_path, f"gradcam_{frame[0]}_{stem}.png")
+    return ax
+
+
+def compare_gradcam(
+    models: Mapping[str, gradcam.Model],
+    session: str | None = None,
+    image: str | None = None,
+    bodypart: str | None = None,
+    layer: str = gradcam.TARGET_LAYER,
+    output_path: str | Path | None = None,
+) -> plt.Figure:
+    """The same frame's Grad-CAM under each model, side by side (e.g. no-aug vs augmented).
+
+    `models` maps a name to a loaded fold (`experiments.load_fold_model`). The session
+    defaults to the first model's held-out one; each model sees its own project's frame.
+    """
+    names = list(models)
+    first = models[names[0]]
+    frame = _frame(
+        metrics.load_labels(first.labeled_dir), session or first.held_out, image
+    )
+    fig, axes = plt.subplots(1, len(names), figsize=(7 * len(names), 6), squeeze=False)
+    for ax, name in zip(axes[0], names, strict=True):
+        show_gradcam(models[name], *frame, bodypart=bodypart, layer=layer, ax=ax)
+        ax.set_title(f"{name}\n{ax.get_title()}", fontsize=9)
+    fig.tight_layout()
+    _save(fig, output_path, f"gradcam_{frame[0]}_{Path(frame[1]).stem}_compare.png")
+    return fig
+
+
+def plot_attention(
+    attention: pd.DataFrame,
+    bodypart: str = gradcam.ALL,
+    ax: plt.Axes | None = None,
+    output_path: str | Path | None = None,
+) -> plt.Axes:
+    """Share of attention on the eye per experiment and held-out session.
+
+    From `experiments.load_attention`. The black tick on each bar is chance: the share
+    attention spread evenly over the frame would get.
+    """
+    frames = attention.xs(bodypart, level="bodypart")
+    means = frames.groupby(level=["experiment", "held_out"])[["eye_share", "chance"]]
+    table = means.mean()
+    shares = table["eye_share"].unstack("held_out")
+    chance = table["chance"].unstack("held_out")
+    own = ax is None
+    if own:
+        _, ax = plt.subplots(figsize=(10, 6))
+    shares.plot.bar(ax=ax)
+    for bars, held_out in zip(ax.containers, shares.columns, strict=True):
+        for bar, experiment in zip(bars, shares.index, strict=True):
+            level = chance.loc[experiment, held_out]
+            if not pd.isna(level):
+                ax.hlines(
+                    level, bar.get_x(), bar.get_x() + bar.get_width(), colors="black"
+                )
+    plt.setp(ax.get_xticklabels(), rotation=45, ha="right")
+    ax.set_ylim(bottom=0)
+    ax.set_ylabel("share of attention on the eye")
+    ax.set_xlabel("experiment")
+    ax.set_title(f"Grad-CAM attention on the eye ({bodypart})")
+    handles, names = ax.get_legend_handles_labels()
+    handles.append(Line2D([0], [0], color="black"))
+    ax.legend(handles, [*names, "chance"], title="held out", fontsize=7)
+    if own:
+        ax.figure.tight_layout()
+        _save(ax.figure, output_path, f"attention_{bodypart}.png")
+    return ax
 
 
 # ----- score charts (from a metrics.evaluate_run result) ----------------------
