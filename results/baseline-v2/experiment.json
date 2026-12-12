@@ -1,0 +1,19 @@
+{
+  "name": "baseline-v2",
+  "condition": "no-aug",
+  "canonical": false,
+  "augmentations": [],
+  "config": "C:\\Users\\edoua\\Documents\\ml4science-priestleylab\\dlc\\baseline-v2-dani-2026-12-11\\config.yaml",
+  "epochs": 100,
+  "held_out_sessions": [
+    "110535",
+    "171101",
+    "135059",
+    "115300"
+  ],
+  "training": {
+    "net_type": "resnet_50",
+    "lr": 0.0005,
+    "batch_size": 8
+  }
+}
