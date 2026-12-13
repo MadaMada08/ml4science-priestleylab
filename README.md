@@ -106,6 +106,19 @@ python -c "from src.experiments import load_attention, compare_attention; print(
 
 To see the maps, load folds with `experiments.load_fold_model(name, held_out)`. Then use `viz.show_gradcam` for one frame (one keypoint, or all of them), `viz.compare_gradcam` for the same frame under several models side by side, and `viz.plot_attention` for the shares per experiment.
 
+## Final model
+
+Once the experiments picked a setup, the final model is trained the same way on every labelled session, with no held-out session (the usual validation frames still pick the snapshot):
+
+```
+python train_final.py final-aug-hrnet                 # augmented + hrnet_w32, 100 epochs
+python train_final.py final-test --epochs 2           # quick check first
+```
+
+Options: a condition after the name (default `augmented`), `--net`, `--epochs`, `--lr`, `--batch-size`, `--device`.
+
+The exported model (weights + config, one `.pt` file) is in `dlc/<name>-*/exported-models-pytorch/`; that file is what the lab needs. `results/<name>/final.json` records what it was trained with (condition, backbone, epochs, sessions, snapshot, exported file). Its expected error on new sessions is the one the LOSO folds measured for the same setup.
+
 ## Code style
 
 We keep code readable through clear naming and type hints rather than heavy commenting. Inline comments are reserved for the non-obvious *why* — never to restate what the code already says.

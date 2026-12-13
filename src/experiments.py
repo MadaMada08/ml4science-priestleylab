@@ -40,6 +40,7 @@ EXPERIMENT_FILE = "experiment.json"
 METRICS_FILE = "metrics.json"
 PREDICTIONS_FILE = "predictions.h5"
 ATTENTION_FILE = "attention.csv"
+FINAL_FILE = "final.json"
 EPOCHS = 100
 NET_TYPE = "resnet_50"
 # Single-animal backbones DLC 3.0 trains without a separate detector.
@@ -278,6 +279,101 @@ def run_experiment(
         metrics.save_metrics(fold_record, out / held_out / METRICS_FILE)
         print(f"{name} | held out {held_out} | done ({snapshot.name})")
     return out
+
+
+def train_final(
+    name: str,
+    condition: str = "augmented",
+    net_type: str = "hrnet_w32",
+    labeled_dir: str | Path = LABELED_DIR,
+    work_dir: str | Path = WORK_DIR,
+    results_dir: str | Path = RESULTS_DIR,
+    epochs: int = EPOCHS,
+    lr: float | None = None,
+    batch_size: int | None = None,
+    device: str | None = None,
+    **train_kwargs,
+) -> Path:
+    """Train the final model on every labelled session and export it for the lab.
+
+    Same build, augmentations and training settings as `run_experiment`, but no session is
+    held out: validation (the usual 15 % of each session's frames) only picks the snapshot.
+    Its expected error on new sessions is the one the LOSO folds measured for this setup.
+    A canonical condition would need new videos mirrored the same way before inference.
+
+    The exported model goes to the DLC project's `exported-models-pytorch/`, and what it
+    was trained with to `results/<name>/final.json`.
+
+    Returns:
+        The final.json path.
+    """
+    import deeplabcut
+
+    if condition not in CONDITIONS:
+        raise ValueError(
+            f"Unknown condition {condition!r}; choose from {list(CONDITIONS)}."
+        )
+    if net_type not in NET_TYPES:
+        raise ValueError(f"Unknown net_type {net_type!r}; choose from {NET_TYPES}.")
+    chosen = CONDITIONS[condition]
+    out = Path(results_dir) / name
+    if out.exists():
+        raise FileExistsError(
+            f"Results for '{name}' already exist in {out}; pick another name."
+        )
+
+    config = data.build_project(
+        str(labeled_dir), name, str(work_dir), canonical=chosen.canonical
+    )
+    frames = splits.merged_frames(config)
+    fold = splits.all_sessions_fold(frames)
+    shuffle = 1
+    index = splits.create_shuffle(config, shuffle, fold, None, net_type)
+    aug.apply(config, shuffle, chosen.augmentations)
+    training = configure_training(config, shuffle, lr, batch_size)
+    aug.train_network(
+        config,
+        shuffle,
+        index,
+        epochs=epochs,
+        save_epochs=epochs,
+        max_snapshots_to_keep=MAX_SNAPSHOTS,
+        device=device,
+        **train_kwargs,
+    )
+    aug.check_training_log(config, shuffle)
+    snapshot = robustness.selected_snapshot(config, shuffle)
+    # snapshotindex=-1 is the snapshot above: DLC lists the best one last.
+    deeplabcut.export_model(
+        str(config),
+        shuffle=shuffle,
+        trainingsetindex=index,
+        snapshotindex=-1,
+        overwrite=True,
+        wipepaths=True,
+    )
+    project = Path(config).parent
+    (exported,) = sorted((project / "exported-models-pytorch").glob("*/*.pt"))
+
+    out.mkdir(parents=True)
+    record = {
+        "name": name,
+        "condition": condition,
+        **chosen.to_record(),
+        "config": str(Path(config).resolve()),
+        "epochs": epochs,
+        "training": training,
+        "sessions": sorted(set(splits.frame_sessions(frames))),
+        "train_frames": len(fold.train),
+        "val_frames": len(fold.val),
+        "snapshot": snapshot.name,
+        "snapshot_path": str(snapshot.resolve()),
+        "exported_model": str(exported.resolve()),
+    }
+    path = out / FINAL_FILE
+    path.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    print(f"{name} | final model exported to {exported}")
+    return path
 
 
 def load_results(results_dir: str | Path = RESULTS_DIR) -> pd.DataFrame:
