@@ -124,3 +124,21 @@ def test_add_attention_stores_shares_that_compare_per_experiment(tmp_path, monke
 def test_load_attention_needs_a_stored_table(tmp_path):
     with pytest.raises(FileNotFoundError, match="attention.csv"):
         experiments.load_attention(tmp_path)
+
+
+def test_configure_training_sets_the_seed_and_records_it(tmp_path, monkeypatch):
+    from deeplabcut.utils import auxiliaryfunctions
+
+    path = tmp_path / "pytorch_config.yaml"
+    cfg = {
+        "net_type": "hrnet_w32",
+        "runner": {"optimizer": {"params": {"lr": 1e-4}}},
+        "train_settings": {"batch_size": 8, "seed": 42},
+    }
+    auxiliaryfunctions.write_plainconfig(str(path), cfg)
+    monkeypatch.setattr(robustness, "train_folder", lambda config, shuffle: tmp_path)
+
+    assert experiments.configure_training("config.yaml", 1)["seed"] == 42
+    training = experiments.configure_training("config.yaml", 1, seed=1)
+    assert training == {"net_type": "hrnet_w32", "lr": 1e-4, "batch_size": 8, "seed": 1}
+    assert auxiliaryfunctions.read_plainconfig(str(path))["train_settings"]["seed"] == 1

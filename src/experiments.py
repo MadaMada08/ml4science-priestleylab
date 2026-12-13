@@ -7,8 +7,8 @@ session (`splits`), applies the condition's augmentations (`augmentation`), trai
 and scores the held-out session at the snapshot chosen on validation, under every robustness
 transform (`robustness`). The held-out session is never used to choose anything.
 
-The backbone (`net_type`), learning rate and batch size can be set per run; they are
-recorded with the results, so `load_results` / `compare` stay self-describing.
+The backbone (`net_type`), learning rate, batch size and training seed can be set per run;
+they are recorded with the results, so `load_results` / `compare` stay self-describing.
 
 Results go to `results/<name>/`: `experiment.json` (the condition) and, per fold,
 `<held_out>/metrics.json` (scores) and `<held_out>/predictions.h5` (the held-out predictions,
@@ -53,6 +53,8 @@ NET_TYPES = (
     "cspnext_m",
     "cspnext_x",
 )
+# DLC's default training seed (`train_settings.seed` in pytorch_config.yaml).
+DLC_SEED = 42
 # Snapshots kept per fold besides the best one; the final epoch is always saved.
 MAX_SNAPSHOTS = 1
 
@@ -104,11 +106,14 @@ def configure_training(
     shuffle: int,
     lr: float | None = None,
     batch_size: int | None = None,
+    seed: int | None = None,
 ) -> dict:
-    """Set a shuffle's learning rate and batch size, and return what it will train with.
+    """Set a shuffle's learning rate, batch size and seed, and return what it will train with.
 
     DLC lowers the learning rate at fixed epochs; when `lr` is given, those later values are
     scaled by the same factor, so the whole schedule moves, not only its start.
+    The seed fixes the weight init, the batch order and the random augmentations; it does
+    not change which frames are validation (`splits.SEED`).
     """
     from deeplabcut.utils import auxiliaryfunctions
 
@@ -125,11 +130,14 @@ def configure_training(
             ]
     if batch_size is not None:
         cfg["train_settings"]["batch_size"] = batch_size
+    if seed is not None:
+        cfg["train_settings"]["seed"] = seed
     auxiliaryfunctions.write_plainconfig(str(path), cfg)
     return {
         "net_type": cfg["net_type"],
         "lr": optimizer["lr"],
         "batch_size": cfg["train_settings"]["batch_size"],
+        "seed": cfg["train_settings"].get("seed", DLC_SEED),
     }
 
 
@@ -189,6 +197,7 @@ def run_experiment(
     net_type: str = NET_TYPE,
     lr: float | None = None,
     batch_size: int | None = None,
+    seed: int | None = None,
     device: str | None = None,
     **train_kwargs,
 ) -> Path:
@@ -201,6 +210,8 @@ def run_experiment(
         net_type: the backbone, one of `NET_TYPES`.
         lr: starting learning rate; DLC's default (and schedule) when None.
         batch_size: training batch size; DLC's default when None.
+        seed: training seed; DLC's default (42) when None. Repeat a run with other seeds
+            to see how much it varies.
         device: e.g. "cuda" or "cpu"; DLC picks one when None.
         train_kwargs: passed on to `augmentation.train_network` (e.g. batch_size).
 
@@ -239,7 +250,7 @@ def run_experiment(
     for shuffle, (held_out, fold) in enumerate(folds.items(), start=1):
         index = splits.create_shuffle(config, shuffle, fold, held_out, net_type)
         aug.apply(config, shuffle, chosen.augmentations)
-        training = configure_training(config, shuffle, lr, batch_size)
+        training = configure_training(config, shuffle, lr, batch_size, seed)
         if shuffle == 1:
             record["training"] = training
             experiment_file.write_text(json.dumps(record, indent=2), encoding="utf-8")
@@ -297,6 +308,8 @@ def load_results(results_dir: str | Path = RESULTS_DIR) -> pd.DataFrame:
                     "net_type": training.get("net_type"),
                     "lr": training.get("lr"),
                     "batch_size": training.get("batch_size"),
+                    # Runs from before --seed all trained with DLC's default.
+                    "seed": training.get("seed", DLC_SEED),
                     "snapshot": fold["snapshot"],
                     **result["overall"],
                     "orientation_accuracy": result["orientation_accuracy"],

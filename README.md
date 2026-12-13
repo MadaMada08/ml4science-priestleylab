@@ -63,9 +63,9 @@ python run.py <name>-test <condition> --epochs 5 --held-out 110535 # quick check
 
 - `<name>`: new for every run (an existing name is refused)
 - `<condition>`: `no-aug`, `canonical`, `augmented`, `both`, `flip-only`, `light-only` or `soft-light` (defined in `src/experiments.py`, `CONDITIONS`)
-- options: `--net <backbone>` (default `resnet_50`; also `resnet_101`, `hrnet_w18/w32/w48`, `cspnext_s/m/x`), `--lr X`, `--batch-size N`, `--epochs N`, `--device cpu`, `--held-out <sessions>`
+- options: `--net <backbone>` (default `resnet_50`; also `resnet_101`, `hrnet_w18/w32/w48`, `cspnext_s/m/x`), `--lr X`, `--batch-size N`, `--seed N`, `--epochs N`, `--device cpu`, `--held-out <sessions>`
 
-The backbone, learning rate and batch size are saved with the results, so `load_results` / `compare` show them.
+The backbone, learning rate, batch size and seed are saved with the results, so `load_results` / `compare` show them. `--seed` (default 42, DLC's) only changes the training randomness (weight init, batch order, augmentations), not the validation frames, so repeating a run with `--seed 1`, `--seed 2` shows how much a result varies between trainings.
 
 Output: `results/<name>/<held_out>/metrics.json` (scores) and `predictions.h5` (for viz). Models go to `dlc/`.
 
