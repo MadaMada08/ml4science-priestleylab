@@ -1,0 +1,890 @@
+{
+  "experiment": "aug-hrnet-v2-s1",
+  "condition": "augmented",
+  "held_out": "115300",
+  "shuffle": 4,
+  "trainingsetindex": 1,
+  "training": {
+    "net_type": "hrnet_w32",
+    "lr": 0.0001,
+    "batch_size": 8,
+    "seed": 1
+  },
+  "snapshot": "snapshot-best-060.pt",
+  "snapshot_path": "C:\\Users\\edoua\\Documents\\ml4science-priestleylab\\dlc\\aug-hrnet-v2-s1-dani-2026-12-13\\dlc-models-pytorch\\iteration-0\\aug-hrnet-v2-s1Dec13-trainset85shuffle4\\train\\snapshot-best-060.pt",
+  "predictions": "C:\\Users\\edoua\\Documents\\ml4science-priestleylab\\results\\aug-hrnet-v2-s1\\115300\\predictions.h5",
+  "metrics": {
+    "pcutoff": 0.6,
+    "sessions": [
+      "115300"
+    ],
+    "overall": {
+      "keypoints": 264,
+      "mean_error_px": 14.4782,
+      "median_error_px": 3.0664,
+      "mean_error_norm": 0.1537,
+      "pck": 0.8864,
+      "detection_rate": 0.8674,
+      "detected_error_px": 3.796,
+      "confident_wrong_rate": 0.0044,
+      "false_detection_rate": 0.0
+    },
+    "orientation_accuracy": 1.0,
+    "per_session": {
+      "115300": {
+        "keypoints": 264,
+        "mean_error_px": 14.4782,
+        "median_error_px": 3.0664,
+        "mean_error_norm": 0.1537,
+        "pck": 0.8864,
+        "detection_rate": 0.8674,
+        "detected_error_px": 3.796,
+        "confident_wrong_rate": 0.0044,
+        "false_detection_rate": 0.0,
+        "orientation_accuracy": 1.0
+      }
+    },
+    "per_keypoint": {
+      "eye-anterior": {
+        "keypoints": 34,
+        "mean_error_px": 26.1928,
+        "median_error_px": 3.3982,
+        "mean_error_norm": 0.2781,
+        "pck": 0.9412,
+        "detection_rate": 0.8529,
+        "detected_error_px": 3.2279,
+        "confident_wrong_rate": 0.0,
+        "false_detection_rate": null
+      },
+      "eye-posterior": {
+        "keypoints": 34,
+        "mean_error_px": 20.2017,
+        "median_error_px": 3.2921,
+        "mean_error_norm": 0.2145,
+        "pck": 0.9706,
+        "detection_rate": 0.8235,
+        "detected_error_px": 3.2991,
+        "confident_wrong_rate": 0.0,
+        "false_detection_rate": null
+      },
+      "eye-dorsal": {
+        "keypoints": 34,
+        "mean_error_px": 28.3464,
+        "median_error_px": 9.0711,
+        "mean_error_norm": 0.301,
+        "pck": 0.5,
+        "detection_rate": 0.6765,
+        "detected_error_px": 10.3189,
+        "confident_wrong_rate": 0.0435,
+        "false_detection_rate": null
+      },
+      "eye-ventral": {
+        "keypoints": 34,
+        "mean_error_px": 23.9953,
+        "median_error_px": 3.7474,
+        "mean_error_norm": 0.2548,
+        "pck": 0.8235,
+        "detection_rate": 0.9118,
+        "detected_error_px": 4.8245,
+        "confident_wrong_rate": 0.0,
+        "false_detection_rate": null
+      },
+      "pupil-anterior": {
+        "keypoints": 33,
+        "mean_error_px": 2.7587,
+        "median_error_px": 2.0109,
+        "mean_error_norm": 0.0293,
+        "pck": 0.9697,
+        "detection_rate": 0.8788,
+        "detected_error_px": 2.1689,
+        "confident_wrong_rate": 0.0,
+        "false_detection_rate": 0.0
+      },
+      "pupil-posterior": {
+        "keypoints": 32,
+        "mean_error_px": 4.4719,
+        "median_error_px": 2.665,
+        "mean_error_norm": 0.0475,
+        "pck": 0.9375,
+        "detection_rate": 0.875,
+        "detected_error_px": 2.6396,
+        "confident_wrong_rate": 0.0,
+        "false_detection_rate": 0.0
+      },
+      "pupil-dorsal": {
+        "keypoints": 30,
+        "mean_error_px": 2.6506,
+        "median_error_px": 2.0233,
+        "mean_error_norm": 0.0281,
+        "pck": 1.0,
+        "detection_rate": 1.0,
+        "detected_error_px": 2.6506,
+        "confident_wrong_rate": 0.0,
+        "false_detection_rate": 0.0
+      },
+      "pupil-ventral": {
+        "keypoints": 33,
+        "mean_error_px": 4.5923,
+        "median_error_px": 2.3308,
+        "mean_error_norm": 0.0488,
+        "pck": 0.9697,
+        "detection_rate": 0.9394,
+        "detected_error_px": 2.5829,
+        "confident_wrong_rate": 0.0,
+        "false_detection_rate": 0.0
+      }
+    }
+  },
+  "robustness": {
+    "original": {
+      "pcutoff": 0.6,
+      "sessions": [
+        "115300"
+      ],
+      "overall": {
+        "keypoints": 264,
+        "mean_error_px": 14.4782,
+        "median_error_px": 3.0664,
+        "mean_error_norm": 0.1537,
+        "pck": 0.8864,
+        "detection_rate": 0.8674,
+        "detected_error_px": 3.796,
+        "confident_wrong_rate": 0.0044,
+        "false_detection_rate": 0.0
+      },
+      "orientation_accuracy": 1.0,
+      "per_session": {
+        "115300": {
+          "keypoints": 264,
+          "mean_error_px": 14.4782,
+          "median_error_px": 3.0664,
+          "mean_error_norm": 0.1537,
+          "pck": 0.8864,
+          "detection_rate": 0.8674,
+          "detected_error_px": 3.796,
+          "confident_wrong_rate": 0.0044,
+          "false_detection_rate": 0.0,
+          "orientation_accuracy": 1.0
+        }
+      },
+      "per_keypoint": {
+        "eye-anterior": {
+          "keypoints": 34,
+          "mean_error_px": 26.1928,
+          "median_error_px": 3.3982,
+          "mean_error_norm": 0.2781,
+          "pck": 0.9412,
+          "detection_rate": 0.8529,
+          "detected_error_px": 3.2279,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "eye-posterior": {
+          "keypoints": 34,
+          "mean_error_px": 20.2017,
+          "median_error_px": 3.2921,
+          "mean_error_norm": 0.2145,
+          "pck": 0.9706,
+          "detection_rate": 0.8235,
+          "detected_error_px": 3.2991,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "eye-dorsal": {
+          "keypoints": 34,
+          "mean_error_px": 28.3464,
+          "median_error_px": 9.0711,
+          "mean_error_norm": 0.301,
+          "pck": 0.5,
+          "detection_rate": 0.6765,
+          "detected_error_px": 10.3189,
+          "confident_wrong_rate": 0.0435,
+          "false_detection_rate": null
+        },
+        "eye-ventral": {
+          "keypoints": 34,
+          "mean_error_px": 23.9953,
+          "median_error_px": 3.7474,
+          "mean_error_norm": 0.2548,
+          "pck": 0.8235,
+          "detection_rate": 0.9118,
+          "detected_error_px": 4.8245,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "pupil-anterior": {
+          "keypoints": 33,
+          "mean_error_px": 2.7587,
+          "median_error_px": 2.0109,
+          "mean_error_norm": 0.0293,
+          "pck": 0.9697,
+          "detection_rate": 0.8788,
+          "detected_error_px": 2.1689,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-posterior": {
+          "keypoints": 32,
+          "mean_error_px": 4.4719,
+          "median_error_px": 2.665,
+          "mean_error_norm": 0.0475,
+          "pck": 0.9375,
+          "detection_rate": 0.875,
+          "detected_error_px": 2.6396,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-dorsal": {
+          "keypoints": 30,
+          "mean_error_px": 2.6506,
+          "median_error_px": 2.0233,
+          "mean_error_norm": 0.0281,
+          "pck": 1.0,
+          "detection_rate": 1.0,
+          "detected_error_px": 2.6506,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-ventral": {
+          "keypoints": 33,
+          "mean_error_px": 4.5923,
+          "median_error_px": 2.3308,
+          "mean_error_norm": 0.0488,
+          "pck": 0.9697,
+          "detection_rate": 0.9394,
+          "detected_error_px": 2.5829,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        }
+      }
+    },
+    "mirror": {
+      "pcutoff": 0.6,
+      "sessions": [
+        "115300"
+      ],
+      "overall": {
+        "keypoints": 264,
+        "mean_error_px": 16.7759,
+        "median_error_px": 3.9767,
+        "mean_error_norm": 0.1781,
+        "pck": 0.8826,
+        "detection_rate": 0.8902,
+        "detected_error_px": 4.48,
+        "confident_wrong_rate": 0.0,
+        "false_detection_rate": 0.0
+      },
+      "orientation_accuracy": 1.0,
+      "per_session": {
+        "115300": {
+          "keypoints": 264,
+          "mean_error_px": 16.7759,
+          "median_error_px": 3.9767,
+          "mean_error_norm": 0.1781,
+          "pck": 0.8826,
+          "detection_rate": 0.8902,
+          "detected_error_px": 4.48,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0,
+          "orientation_accuracy": 1.0
+        }
+      },
+      "per_keypoint": {
+        "eye-anterior": {
+          "keypoints": 34,
+          "mean_error_px": 24.6819,
+          "median_error_px": 4.7862,
+          "mean_error_norm": 0.2621,
+          "pck": 0.9118,
+          "detection_rate": 0.8824,
+          "detected_error_px": 4.3267,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "eye-posterior": {
+          "keypoints": 34,
+          "mean_error_px": 26.5243,
+          "median_error_px": 4.7707,
+          "mean_error_norm": 0.2816,
+          "pck": 0.8824,
+          "detection_rate": 0.7941,
+          "detected_error_px": 4.9512,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "eye-dorsal": {
+          "keypoints": 34,
+          "mean_error_px": 28.9508,
+          "median_error_px": 7.6872,
+          "mean_error_norm": 0.3074,
+          "pck": 0.6765,
+          "detection_rate": 0.7059,
+          "detected_error_px": 8.4801,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "eye-ventral": {
+          "keypoints": 34,
+          "mean_error_px": 28.6099,
+          "median_error_px": 6.6331,
+          "mean_error_norm": 0.3038,
+          "pck": 0.7059,
+          "detection_rate": 0.9412,
+          "detected_error_px": 7.4498,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "pupil-anterior": {
+          "keypoints": 33,
+          "mean_error_px": 3.5942,
+          "median_error_px": 1.9337,
+          "mean_error_norm": 0.0382,
+          "pck": 0.9697,
+          "detection_rate": 0.9091,
+          "detected_error_px": 1.9199,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-posterior": {
+          "keypoints": 32,
+          "mean_error_px": 3.2731,
+          "median_error_px": 3.3048,
+          "mean_error_norm": 0.0348,
+          "pck": 1.0,
+          "detection_rate": 0.9688,
+          "detected_error_px": 3.2698,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-dorsal": {
+          "keypoints": 30,
+          "mean_error_px": 2.5911,
+          "median_error_px": 2.1831,
+          "mean_error_norm": 0.0275,
+          "pck": 1.0,
+          "detection_rate": 1.0,
+          "detected_error_px": 2.5911,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-ventral": {
+          "keypoints": 33,
+          "mean_error_px": 13.0203,
+          "median_error_px": 3.6051,
+          "mean_error_norm": 0.1382,
+          "pck": 0.9394,
+          "detection_rate": 0.9394,
+          "detected_error_px": 3.5709,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        }
+      }
+    },
+    "bright": {
+      "pcutoff": 0.6,
+      "sessions": [
+        "115300"
+      ],
+      "overall": {
+        "keypoints": 264,
+        "mean_error_px": 14.3929,
+        "median_error_px": 2.9757,
+        "mean_error_norm": 0.1528,
+        "pck": 0.8788,
+        "detection_rate": 0.875,
+        "detected_error_px": 3.7497,
+        "confident_wrong_rate": 0.0043,
+        "false_detection_rate": 0.125
+      },
+      "orientation_accuracy": 1.0,
+      "per_session": {
+        "115300": {
+          "keypoints": 264,
+          "mean_error_px": 14.3929,
+          "median_error_px": 2.9757,
+          "mean_error_norm": 0.1528,
+          "pck": 0.8788,
+          "detection_rate": 0.875,
+          "detected_error_px": 3.7497,
+          "confident_wrong_rate": 0.0043,
+          "false_detection_rate": 0.125,
+          "orientation_accuracy": 1.0
+        }
+      },
+      "per_keypoint": {
+        "eye-anterior": {
+          "keypoints": 34,
+          "mean_error_px": 26.1276,
+          "median_error_px": 3.3074,
+          "mean_error_norm": 0.2774,
+          "pck": 0.9118,
+          "detection_rate": 0.8529,
+          "detected_error_px": 3.1764,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "eye-posterior": {
+          "keypoints": 34,
+          "mean_error_px": 20.0241,
+          "median_error_px": 3.1372,
+          "mean_error_norm": 0.2126,
+          "pck": 0.9706,
+          "detection_rate": 0.8235,
+          "detected_error_px": 3.157,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "eye-dorsal": {
+          "keypoints": 34,
+          "mean_error_px": 28.1868,
+          "median_error_px": 9.384,
+          "mean_error_norm": 0.2993,
+          "pck": 0.5,
+          "detection_rate": 0.7353,
+          "detected_error_px": 9.9177,
+          "confident_wrong_rate": 0.04,
+          "false_detection_rate": null
+        },
+        "eye-ventral": {
+          "keypoints": 34,
+          "mean_error_px": 23.9603,
+          "median_error_px": 3.9715,
+          "mean_error_norm": 0.2544,
+          "pck": 0.7941,
+          "detection_rate": 0.9118,
+          "detected_error_px": 4.8954,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "pupil-anterior": {
+          "keypoints": 33,
+          "mean_error_px": 2.5914,
+          "median_error_px": 1.8733,
+          "mean_error_norm": 0.0275,
+          "pck": 0.9697,
+          "detection_rate": 0.8788,
+          "detected_error_px": 1.9735,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-posterior": {
+          "keypoints": 32,
+          "mean_error_px": 4.3657,
+          "median_error_px": 2.3019,
+          "mean_error_norm": 0.0464,
+          "pck": 0.9375,
+          "detection_rate": 0.875,
+          "detected_error_px": 2.3911,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-dorsal": {
+          "keypoints": 30,
+          "mean_error_px": 2.7953,
+          "median_error_px": 2.1925,
+          "mean_error_norm": 0.0297,
+          "pck": 1.0,
+          "detection_rate": 1.0,
+          "detected_error_px": 2.7953,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.25
+        },
+        "pupil-ventral": {
+          "keypoints": 33,
+          "mean_error_px": 4.4995,
+          "median_error_px": 1.9973,
+          "mean_error_norm": 0.0478,
+          "pck": 0.9697,
+          "detection_rate": 0.9394,
+          "detected_error_px": 2.5139,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        }
+      }
+    },
+    "dark": {
+      "pcutoff": 0.6,
+      "sessions": [
+        "115300"
+      ],
+      "overall": {
+        "keypoints": 264,
+        "mean_error_px": 15.899,
+        "median_error_px": 3.0973,
+        "mean_error_norm": 0.1688,
+        "pck": 0.8939,
+        "detection_rate": 0.8826,
+        "detected_error_px": 3.8174,
+        "confident_wrong_rate": 0.0043,
+        "false_detection_rate": 0.125
+      },
+      "orientation_accuracy": 1.0,
+      "per_session": {
+        "115300": {
+          "keypoints": 264,
+          "mean_error_px": 15.899,
+          "median_error_px": 3.0973,
+          "mean_error_norm": 0.1688,
+          "pck": 0.8939,
+          "detection_rate": 0.8826,
+          "detected_error_px": 3.8174,
+          "confident_wrong_rate": 0.0043,
+          "false_detection_rate": 0.125,
+          "orientation_accuracy": 1.0
+        }
+      },
+      "per_keypoint": {
+        "eye-anterior": {
+          "keypoints": 34,
+          "mean_error_px": 26.7388,
+          "median_error_px": 3.4235,
+          "mean_error_norm": 0.2839,
+          "pck": 0.9412,
+          "detection_rate": 0.8529,
+          "detected_error_px": 3.1831,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "eye-posterior": {
+          "keypoints": 34,
+          "mean_error_px": 19.9819,
+          "median_error_px": 3.2342,
+          "mean_error_norm": 0.2122,
+          "pck": 0.9706,
+          "detection_rate": 0.8235,
+          "detected_error_px": 3.2719,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "eye-dorsal": {
+          "keypoints": 34,
+          "mean_error_px": 28.299,
+          "median_error_px": 9.3448,
+          "mean_error_norm": 0.3005,
+          "pck": 0.5294,
+          "detection_rate": 0.7647,
+          "detected_error_px": 9.7585,
+          "confident_wrong_rate": 0.0385,
+          "false_detection_rate": null
+        },
+        "eye-ventral": {
+          "keypoints": 34,
+          "mean_error_px": 23.9721,
+          "median_error_px": 4.264,
+          "mean_error_norm": 0.2545,
+          "pck": 0.8235,
+          "detection_rate": 0.9412,
+          "detected_error_px": 4.699,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "pupil-anterior": {
+          "keypoints": 33,
+          "mean_error_px": 2.829,
+          "median_error_px": 2.1324,
+          "mean_error_norm": 0.03,
+          "pck": 0.9697,
+          "detection_rate": 0.8788,
+          "detected_error_px": 2.2685,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-posterior": {
+          "keypoints": 32,
+          "mean_error_px": 3.7318,
+          "median_error_px": 2.521,
+          "mean_error_norm": 0.0396,
+          "pck": 0.9688,
+          "detection_rate": 0.875,
+          "detected_error_px": 2.8055,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-dorsal": {
+          "keypoints": 30,
+          "mean_error_px": 2.5018,
+          "median_error_px": 1.8941,
+          "mean_error_norm": 0.0266,
+          "pck": 1.0,
+          "detection_rate": 1.0,
+          "detected_error_px": 2.5018,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.25
+        },
+        "pupil-ventral": {
+          "keypoints": 33,
+          "mean_error_px": 16.4783,
+          "median_error_px": 2.6245,
+          "mean_error_norm": 0.175,
+          "pck": 0.9697,
+          "detection_rate": 0.9394,
+          "detected_error_px": 2.6464,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        }
+      }
+    },
+    "noise": {
+      "pcutoff": 0.6,
+      "sessions": [
+        "115300"
+      ],
+      "overall": {
+        "keypoints": 264,
+        "mean_error_px": 11.6269,
+        "median_error_px": 3.0133,
+        "mean_error_norm": 0.1235,
+        "pck": 0.8902,
+        "detection_rate": 0.8826,
+        "detected_error_px": 3.9306,
+        "confident_wrong_rate": 0.0043,
+        "false_detection_rate": 0.125
+      },
+      "orientation_accuracy": 1.0,
+      "per_session": {
+        "115300": {
+          "keypoints": 264,
+          "mean_error_px": 11.6269,
+          "median_error_px": 3.0133,
+          "mean_error_norm": 0.1235,
+          "pck": 0.8902,
+          "detection_rate": 0.8826,
+          "detected_error_px": 3.9306,
+          "confident_wrong_rate": 0.0043,
+          "false_detection_rate": 0.125,
+          "orientation_accuracy": 1.0
+        }
+      },
+      "per_keypoint": {
+        "eye-anterior": {
+          "keypoints": 34,
+          "mean_error_px": 16.2686,
+          "median_error_px": 3.3216,
+          "mean_error_norm": 0.1727,
+          "pck": 0.9118,
+          "detection_rate": 0.8235,
+          "detected_error_px": 3.1477,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "eye-posterior": {
+          "keypoints": 34,
+          "mean_error_px": 9.7302,
+          "median_error_px": 3.2955,
+          "mean_error_norm": 0.1033,
+          "pck": 0.9706,
+          "detection_rate": 0.8235,
+          "detected_error_px": 3.7183,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "eye-dorsal": {
+          "keypoints": 34,
+          "mean_error_px": 28.2474,
+          "median_error_px": 8.9349,
+          "mean_error_norm": 0.2999,
+          "pck": 0.5294,
+          "detection_rate": 0.8235,
+          "detected_error_px": 9.6086,
+          "confident_wrong_rate": 0.0357,
+          "false_detection_rate": null
+        },
+        "eye-ventral": {
+          "keypoints": 34,
+          "mean_error_px": 24.1981,
+          "median_error_px": 4.9643,
+          "mean_error_norm": 0.2569,
+          "pck": 0.8235,
+          "detection_rate": 0.9118,
+          "detected_error_px": 5.0178,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null
+        },
+        "pupil-anterior": {
+          "keypoints": 33,
+          "mean_error_px": 2.714,
+          "median_error_px": 1.912,
+          "mean_error_norm": 0.0288,
+          "pck": 0.9697,
+          "detection_rate": 0.8788,
+          "detected_error_px": 2.1482,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-posterior": {
+          "keypoints": 32,
+          "mean_error_px": 4.5811,
+          "median_error_px": 2.5297,
+          "mean_error_norm": 0.0486,
+          "pck": 0.9375,
+          "detection_rate": 0.875,
+          "detected_error_px": 2.7796,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        },
+        "pupil-dorsal": {
+          "keypoints": 30,
+          "mean_error_px": 2.5621,
+          "median_error_px": 1.8725,
+          "mean_error_norm": 0.0272,
+          "pck": 1.0,
+          "detection_rate": 1.0,
+          "detected_error_px": 2.5621,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.25
+        },
+        "pupil-ventral": {
+          "keypoints": 33,
+          "mean_error_px": 2.708,
+          "median_error_px": 2.5649,
+          "mean_error_norm": 0.0288,
+          "pck": 1.0,
+          "detection_rate": 0.9394,
+          "detected_error_px": 2.6452,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0
+        }
+      }
+    },
+    "swap": {
+      "pcutoff": 0.6,
+      "sessions": [
+        "115300"
+      ],
+      "overall": {
+        "keypoints": 264,
+        "mean_error_px": 31.0039,
+        "median_error_px": 3.076,
+        "mean_error_norm": 0.3292,
+        "pck": 0.8788,
+        "detection_rate": 0.5606,
+        "detected_error_px": 4.3877,
+        "confident_wrong_rate": 0.027,
+        "false_detection_rate": 0.0,
+        "follows_eye_rate": 0.9621,
+        "context_error_px": 407.3855
+      },
+      "orientation_accuracy": 0.9375,
+      "per_session": {
+        "115300": {
+          "keypoints": 264,
+          "mean_error_px": 31.0039,
+          "median_error_px": 3.076,
+          "mean_error_norm": 0.3292,
+          "pck": 0.8788,
+          "detection_rate": 0.5606,
+          "detected_error_px": 4.3877,
+          "confident_wrong_rate": 0.027,
+          "false_detection_rate": 0.0,
+          "orientation_accuracy": 0.9375
+        }
+      },
+      "per_keypoint": {
+        "eye-anterior": {
+          "keypoints": 34,
+          "mean_error_px": 44.9819,
+          "median_error_px": 3.3384,
+          "mean_error_norm": 0.4776,
+          "pck": 0.9412,
+          "detection_rate": 0.1176,
+          "detected_error_px": 2.7531,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null,
+          "follows_eye_rate": 0.9412,
+          "context_error_px": 410.2282
+        },
+        "eye-posterior": {
+          "keypoints": 34,
+          "mean_error_px": 50.6965,
+          "median_error_px": 3.9996,
+          "mean_error_norm": 0.5383,
+          "pck": 0.7647,
+          "detection_rate": 0.1765,
+          "detected_error_px": 4.138,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null,
+          "follows_eye_rate": 0.9118,
+          "context_error_px": 395.5914
+        },
+        "eye-dorsal": {
+          "keypoints": 34,
+          "mean_error_px": 42.7669,
+          "median_error_px": 5.1466,
+          "mean_error_norm": 0.4541,
+          "pck": 0.8529,
+          "detection_rate": 0.7941,
+          "detected_error_px": 5.4114,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null,
+          "follows_eye_rate": 0.9706,
+          "context_error_px": 416.2014
+        },
+        "eye-ventral": {
+          "keypoints": 34,
+          "mean_error_px": 49.88,
+          "median_error_px": 6.0929,
+          "mean_error_norm": 0.5296,
+          "pck": 0.7941,
+          "detection_rate": 0.4118,
+          "detected_error_px": 6.6437,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": null,
+          "follows_eye_rate": 0.9412,
+          "context_error_px": 412.1416
+        },
+        "pupil-anterior": {
+          "keypoints": 33,
+          "mean_error_px": 20.7566,
+          "median_error_px": 1.8722,
+          "mean_error_norm": 0.2204,
+          "pck": 0.9394,
+          "detection_rate": 0.3939,
+          "detected_error_px": 1.8864,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0,
+          "follows_eye_rate": 0.9697,
+          "context_error_px": 402.7221
+        },
+        "pupil-posterior": {
+          "keypoints": 32,
+          "mean_error_px": 9.4073,
+          "median_error_px": 3.1703,
+          "mean_error_norm": 0.0999,
+          "pck": 0.7812,
+          "detection_rate": 0.7188,
+          "detected_error_px": 8.1231,
+          "confident_wrong_rate": 0.1739,
+          "false_detection_rate": 0.0,
+          "follows_eye_rate": 1.0,
+          "context_error_px": 405.6227
+        },
+        "pupil-dorsal": {
+          "keypoints": 30,
+          "mean_error_px": 2.4637,
+          "median_error_px": 1.8495,
+          "mean_error_norm": 0.0262,
+          "pck": 1.0,
+          "detection_rate": 1.0,
+          "detected_error_px": 2.4637,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0,
+          "follows_eye_rate": 1.0,
+          "context_error_px": 412.12
+        },
+        "pupil-ventral": {
+          "keypoints": 33,
+          "mean_error_px": 21.8805,
+          "median_error_px": 2.4572,
+          "mean_error_norm": 0.2323,
+          "pck": 0.9697,
+          "detection_rate": 0.9394,
+          "detected_error_px": 2.8757,
+          "confident_wrong_rate": 0.0,
+          "false_detection_rate": 0.0,
+          "follows_eye_rate": 0.9697,
+          "context_error_px": 404.6942
+        }
+      }
+    }
+  }
+}
