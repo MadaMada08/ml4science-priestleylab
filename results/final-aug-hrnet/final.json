@@ -1,0 +1,64 @@
+{
+  "name": "final-aug-hrnet",
+  "condition": "augmented",
+  "canonical": false,
+  "augmentations": [
+    {
+      "name": "hflip",
+      "params": {
+        "p": 0.5
+      }
+    },
+    {
+      "name": "hist_eq",
+      "params": {
+        "p": 0.5
+      }
+    },
+    {
+      "name": "brightness_contrast",
+      "params": {
+        "brightness": [
+          0.7,
+          2.2
+        ],
+        "contrast": [
+          0.75,
+          1.4
+        ],
+        "p": 0.5
+      }
+    },
+    {
+      "name": "gamma",
+      "params": {
+        "low": 0.5,
+        "high": 1.6,
+        "p": 0.5
+      }
+    }
+  ],
+  "config": "C:\\Users\\edoua\\Documents\\ml4science-priestleylab\\dlc\\final-aug-hrnet-dani-2026-12-13\\config.yaml",
+  "epochs": 100,
+  "training": {
+    "net_type": "hrnet_w32",
+    "lr": 0.0001,
+    "batch_size": 8,
+    "seed": 42
+  },
+  "sessions": [
+    "094124",
+    "110535",
+    "115300",
+    "131707",
+    "135059",
+    "171101",
+    "172731",
+    "214411"
+  ],
+  "train_frames": 335,
+  "val_frames": 59,
+  "snapshot": "snapshot-best-090.pt",
+  "snapshot_path": "C:\\Users\\edoua\\Documents\\ml4science-priestleylab\\dlc\\final-aug-hrnet-dani-2026-12-13\\dlc-models-pytorch\\iteration-0\\final-aug-hrnetDec13-trainset85shuffle1\\train\\snapshot-best-090.pt",
+  "exported_model": "C:\\Users\\edoua\\Documents\\ml4science-priestleylab\\dlc\\final-aug-hrnet-dani-2026-12-13\\exported-models-pytorch\\DLC_final-aug-hrnet_hrnet_w32_iteration-0_shuffle-1\\DLC_final-aug-hrnet_hrnet_w32_iteration-0_shuffle-1_snapshot-best-90.pt"
+}
