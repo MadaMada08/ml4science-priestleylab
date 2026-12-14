@@ -202,3 +202,24 @@ def test_fold_record_is_json(dlc_project):
     splits.create_shuffle(dlc_project, 7, fold, held_out)
     (folder,) = splits._shuffle_folders(dlc_project, 7)
     assert json.loads((folder / splits.FOLD_FILE).read_text())["shuffle"] == 7
+
+
+def test_final_fold_trains_on_every_session_with_the_folds_validation():
+    frames = frame_table()
+    train, val, test = splits.all_sessions_fold(frames)
+    assert test == []
+    assert sorted(train + val) == list(range(len(frames)))
+    # A frame that is validation in the LOSO folds is validation here too.
+    for fold in splits.loso(frames).values():
+        assert set(fold.val) <= set(val)
+
+
+def test_create_shuffle_takes_the_final_fold(dlc_project):
+    frames = splits.merged_frames(dlc_project)
+    fold = splits.all_sessions_fold(frames)
+    splits.create_shuffle(dlc_project, 1, fold, None)
+    dlc_train, dlc_test = _documentation(dlc_project, 1)
+    assert dlc_train == fold.train and dlc_test == fold.val
+    assert splits.read_fold(dlc_project, 1)["held_out"] is None
+    with pytest.raises(ValueError, match="test_session"):
+        splits.create_shuffle(dlc_project, 2, splits.Fold([0], [1], [2]), None)

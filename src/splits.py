@@ -128,6 +128,22 @@ def loso(
     return folds
 
 
+def all_sessions_fold(
+    frames: pd.DataFrame, val_fraction: float = VAL_FRACTION, seed: int = SEED
+) -> Fold:
+    """The final model's split: every session trains, nothing is held out.
+
+    Validation is the same frames the LOSO folds use (same `seed`), still only to pick the
+    snapshot. `test` is empty.
+    """
+    sessions = frame_sessions(frames)
+    labeled = frames.notna().any(axis=1).to_numpy()
+    val = _validation_rows(sessions, labeled, sessions, val_fraction, seed)
+    val_set = set(val)
+    train = [i for i in range(len(sessions)) if i not in val_set]
+    return Fold(train, val, [])
+
+
 def check_fold(fold: Fold, sessions: list[str], test_session: str) -> None:
     """Raise if the fold leaks the held-out session or does not cover every row once."""
     train, val, test = (set(part) for part in fold)
@@ -207,12 +223,13 @@ def create_shuffle(
     config_path: str | Path,
     shuffle: int,
     fold: Fold,
-    test_session: str,
+    test_session: str | None,
     net_type: str = "resnet_50",
 ) -> int:
     """Create a DLC shuffle for one fold: DLC trains on `train` and scores `val`.
 
-    The held-out frames are left out of the shuffle. The fold is also written to
+    The held-out frames are left out of the shuffle. `test_session` is None only for the
+    final model (`all_sessions_fold`), which holds nothing out. The fold is also written to
     `fold.json` in the shuffle's model folder, so later steps read the exact rows used.
 
     Returns:
@@ -226,7 +243,10 @@ def create_shuffle(
             f"Shuffle {shuffle} already exists; pick another number or delete it on purpose."
         )
     frames = merged_frames(config_path)
-    check_fold(fold, frame_sessions(frames), test_session)
+    if test_session is not None:
+        check_fold(fold, frame_sessions(frames), test_session)
+    elif fold.test:
+        raise ValueError("A fold with test frames needs its test_session.")
 
     # DLC names the shuffle after its train fraction and needs that fraction in config.yaml.
     fraction = round(len(fold.train) / (len(fold.train) + len(fold.val)), 2)
