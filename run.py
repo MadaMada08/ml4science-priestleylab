@@ -5,6 +5,7 @@ python run.py aug-v1 augmented --epochs 100
 python run.py quick-test no-aug --epochs 5 --held-out 110535
 python run.py aug-hrnet-v1 augmented --net hrnet_w32
 python run.py aug-lr-v1 augmented --lr 0.0001 --batch-size 16
+python run.py aug-hrnet-v2-s1 augmented --net hrnet_w32 --seed 1
 """
 
 import argparse
@@ -27,6 +28,7 @@ def main() -> None:
         "--lr", type=float, help="starting learning rate (default: DLC's)"
     )
     parser.add_argument("--batch-size", type=int, help="batch size (default: DLC's, 8)")
+    parser.add_argument("--seed", type=int, help="training seed (default: DLC's, 42)")
     parser.add_argument("--device", default="cuda")
     parser.add_argument(
         "--held-out",
@@ -43,6 +45,7 @@ def main() -> None:
         net_type=args.net,
         lr=args.lr,
         batch_size=args.batch_size,
+        seed=args.seed,
         device=args.device,
     )
 
