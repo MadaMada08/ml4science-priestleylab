@@ -31,6 +31,7 @@ The full method — label correction, training setup, augmentations, backbone co
 ├── data/              # raw & processed data — gitignored, never pushed
 ├── src/               # reusable code, importable as a package
 ├── results/           # figures and outputs
+├── tutorial.ipynb     # walkthrough: train a demo model, visualize results, use the final model
 └── requirements.txt   # pinned dependencies
 ```
 
@@ -52,6 +53,8 @@ The data is provided by the Priestley Lab and is **not** included in this reposi
 Once obtained, place the labelled sessions under `data/labeled-data/` — one folder per session, in DeepLabCut's native format.
 
 ## Running an experiment
+
+For a guided walkthrough, open [`tutorial.ipynb`](tutorial.ipynb): it trains a tiny demo model on CPU in a few minutes, visualizes the saved results in `results/` with `src/viz.py`, and shows how to run the exported final model on new frames.
 
 From the repo root, with the `ml4science` env active and the lab data in `data/labeled-data/`:
 
