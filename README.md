@@ -19,7 +19,7 @@ Alongside the neural data, the lab uses behavioral signals : running speed, lick
 
 ## Method
 
-*Work in progress.* This section will be filled in as the project progresses and finalized near the end, documenting the full pipeline: preprocessing, feature/image processing, training setup, hyper-parameters, and evaluation.
+The full method — label correction, training setup, augmentations, backbone comparison, and evaluation (LOSO, Grad-CAM, eye-swap) — is documented in our report: [`report/ML4Science.pdf`](report/ML4Science.pdf). In short: a single HRNet-W32 DeepLabCut model trained with horizontal-flip and lighting augmentation on corrected labels, evaluated leave-one-session-out, with a final model retrained on all sessions for the lab.
 
 ## Repository structure
 
@@ -36,8 +36,6 @@ Alongside the neural data, the lab uses behavioral signals : running speed, lick
 
 ## Setup
 
-<!-- Provisional we will finalize it once the environment is fixed, with exact version numbers. -->
-
 DeepLabCut and all other libraries are installed as **pinned dependencies in an isolated environment**; they are never copied into this repository.
 
 ```bash
@@ -50,7 +48,8 @@ Run the tests from the repository root with `python -m pytest`. The tests that t
 
 ## Data
 
-The data is provided by the Priestley Lab and is **not** included in this repository (`data/` is gitignored). Instructions on how to obtain and place the data will be added here later after discussion with the lab and the CS-433 team.
+The data is provided by the Priestley Lab and is **not** included in this repository (`data/` is gitignored), as it is sensitive. To request access, contact **Adam Cohen (adam.cohen@epfl.ch)** or the Priestley Lab directly.
+Once obtained, place the labelled sessions under `data/labeled-data/` — one folder per session, in DeepLabCut's native format.
 
 ## Running an experiment
 
